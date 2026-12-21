@@ -1,0 +1,62 @@
+/* Lancer avec : node --test tests/ */
+const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
+const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js").replace(/if \(typeof module.*/s, "") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES }`)();
+const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
+let n = 0;
+const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
+const s = (date, lignes, plus = {}) => ({ id: "s" + ++n, date, cree: n, validee: true, exos: lignes, ...plus });
+const dc = (charge, plus) => l("developpe-couche", { series: 4, reps: 10, charge, ...plus });
+
+test("la bibliothèque est cohérente", () => {
+  ok.equal(exos.size, A.BIBLIOTHEQUE.length);
+  for (const e of A.BIBLIOTHEQUE) {
+    ok.ok(A.MESURES[e.mesure] && e.principaux.length, e.id);
+    for (const m of [...e.principaux, ...e.secondaires]) ok.ok(A.MUSCLES[m], `${e.id} ${m}`);
+    ok.equal(new Set([...e.principaux, ...e.secondaires]).size, e.principaux.length + e.secondaires.length, e.id);
+  }
+});
+test("un objectif prévu ne remplace pas la charge habituelle", () => {
+  const h = [s("2026-12-01", [dc(60)]), s("2026-12-30", [dc(70, { fait: false })], { validee: false })];
+  ok.equal(A.memoire("developpe-couche", h).charge, 60);
+  ok.equal(A.valeurs(h[1].exos[0], h).charge, 70);
+  ok.equal(A.valeurs(l("developpe-couche", { fait: false }), h).charge, 60);
+});
+test("un exercice juste coché n'efface pas la dernière charge", () => {
+  ok.equal(A.memoire("developpe-couche", [s("2026-12-01", [dc(60)]), s("2026-12-03", [l("developpe-couche")])]).charge, 60);
+});
+test("records : la première charge n'en est pas un, il faut dépasser", () => {
+  const h = [s("2026-12-05", [dc(65)]), s("2026-12-01", [dc(60)]), s("2026-12-07", [dc(65)])];
+  const r = A.relireRecords(h, exos);
+  ok.deepEqual(r.battus.map((x) => [x.date, x.charge, x.avant]), [["2026-12-05", 65, 60]]);
+  ok.equal(r.meilleurs["developpe-couche"].charge, 65);
+  const m = new Map(exos).set("developpe-couche", { ...exos.get("developpe-couche"), recordManuel: 80 });
+  ok.equal(A.relireRecords(h, m).battus.length, 0);
+});
+test("bananes : seulement les séances validées", () => {
+  const h = [s("2026-12-01", [dc(60)]), s("2026-12-03", [dc(65)]), s("2026-12-05", [dc(70)], { validee: false }), s("2026-12-07", [dc(70, { fait: false })])];
+  ok.equal(A.bananes(h, exos), 25);
+  ok.equal(A.gradeDe(29).nom, "Nouveau venu"); ok.equal(A.gradeDe(30).nom, "Habitué"); ok.equal(A.gradeDe(99999).suivant, null);
+});
+test("muscles : 1 pour le principal, un quart pour les secondaires", () => {
+  const r = A.repartition([s("2026-12-01", [dc(60), l("squat")])], exos);
+  ok.deepEqual([r.groupes.pecs, r.groupes.bras, r.groupes.epaules, r.groupes.jambes], [1, .25, .25, 1]);
+  ok.equal(r.muscles.fessiers, .25);
+});
+test("textes de performance", () => {
+  ok.equal(A.resume({ series: 4, reps: 10, charge: 37.5 }, "charge"), "4 × 10 à 37,5 kg");
+  ok.equal(A.resume({ series: 3, reps: 8, lest: 5 }, "corps"), "3 × 8 avec 5 kg");
+  ok.equal(A.resume({ minutes: 20 }, "cardio"), "20 min");
+  ok.equal(A.resume({}, "charge"), "");
+});
+test("dates : semaines, changement d'heure et d'année", () => {
+  ok.equal(A.lundiDe("2027-01-03"), "2026-12-28"); ok.equal(A.plusJours("2026-10-24", 2), "2026-10-26"); ok.equal(A.plusJours("2027-03-27", 7), "2027-04-03");
+  const h = ["2026-12-09", "2026-12-16"].map((d) => s(d, [dc(50)]));
+  ok.equal(A.semainesDaffilee(h, "2026-12-22"), 2); ok.equal(A.semainesDaffilee(h, "2026-12-29"), 0);
+});
+test("tous les fichiers de la page sont gardés pour le hors ligne", () => {
+  const racine = path.join(__dirname, ".."), sw = fs.readFileSync(racine + "/sw.js", "utf8"), html = fs.readFileSync(racine + "/index.html", "utf8");
+  const liste = [...sw.match(/FICHIERS = \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  for (const [, f] of html.matchAll(/(?:src|href)="([^"]+)"/g)) ok.ok(liste.includes(f), f);
+  for (const f of liste) ok.ok(fs.existsSync(path.join(racine, f)), f);
+});
