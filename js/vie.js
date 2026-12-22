@@ -81,79 +81,69 @@ const anecdote = (j = aujourdhui()) => TEXTES.anecdotes[Math.abs(joursEntre("202
 /* Les bébés gorilles : seulement sur les écrans à onglets, jamais pendant un geste, une saisie ou une séance */
 let dernierGeste = 0, enScene = false, derniereScene = "";
 for (const t of ["pointerdown", "scroll", "input"]) addEventListener(t, () => { dernierGeste = Date.now(); }, { capture: true, passive: true });
-const LARGE = 116;
 const dormir = (ms) => new Promise((ok) => setTimeout(ok, ms));
-function acteur(image, { taille = 1, x = 0, cadre = null, sens = 1, classe = "" } = {}) {
-  const o = document.createElement("div"), g = document.createElement("i");
-  o.className = classe; g.className = image;
-  g.style.transform = `scale(${sens * taille},${taille})`;
-  if (cadre != null) { g.style.animation = "none"; poserCadre(g, cadre); }
-  o.style.transform = `translateX(${x}px)`;
-  o.append(g); $("#piste").append(o);
-  return { o, g, bouger: (images, opt) => o.animate(images, { fill: "both", ...opt }).finished };
+/* Un bébé gorille à l'écran : son film, sa largeur en points, et de quel côté il regarde (1 : vers la droite) */
+const DISTRIBUTION = {};
+async function acteur(film, { rang = 0, large = 150, x = 0, sens = 1, classe = "", boucle = true, depart = 0 } = {}) {
+  const p = DISTRIBUTION[film + rang] ??= projecteur(film, { boucle }), o = document.createElement("div");
+  await p.pret();
+  p.caler(depart);
+  o.className = classe; o.style.width = large + "px"; o.style.transform = `translateX(${x}px)`;
+  p.toile.style.transform = sens < 0 ? "scaleX(-1)" : "";
+  p.toile.classList.remove("vu");
+  o.append(p.toile); $("#piste").append(o);
+  p.jouer();
+  return { o, p, bouger: (images, opt) => o.animate(images, { fill: "both", ...opt }).finished };
 }
-const CADRES = { perdu: 5, bagarre: 8, curieux: 4 };
-const poserCadre = (g, n) => { g.style.backgroundPositionX = `${n / (CADRES[g.className] - 1) * 100}%`; };
 const versX = (a, b) => [{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)` }];
+/* À cette allure, les mains et les pieds accrochent le sol : une demi-largeur par seconde */
+const allure = (distance, large) => Math.abs(distance) / (large * .5) * 1000;
 /* Quelques-uns traversent l'écran en courant */
-function traverser(troupe, sens, L, vitesse = .085) {
-  const a = sens > 0 ? -LARGE - 20 : L + 20, b = sens > 0 ? L + 20 : -LARGE - 20;
-  return Promise.all(troupe.map(async ([retard, taille, image], n) => {
+function traverser(troupe, sens, L) {
+  return Promise.all(troupe.map(async ([retard, large, film], rang) => {
     await dormir(retard);
-    const s = acteur(image, { taille, sens, x: a });
-    s.g.style.animationDelay = `${-n * .19}s`;
-    await s.bouger(versX(a, b), { duration: Math.abs(b - a) / (vitesse * (1 + .03 * n)) });
+    const a = sens > 0 ? -large - 10 : L + 10, b = sens > 0 ? L + 10 : -large - 10;
+    const s = await acteur(film, { rang, large, sens, x: a, depart: rang * 1.7 });
+    await s.bouger(versX(a, b), { duration: allure(b - a, large) });
     s.o.remove();
   }));
 }
 const SCENES = {
   /* Le premier a la banane, les deux autres la veulent */
-  course: (L) => traverser([[0, 1.1, "gorille-banane"], [1300 + Math.random() * 400, .98, "gorille"], [2300 + Math.random() * 500, .88, "gorille"]], Math.random() < .6 ? 1 : -1, L),
+  course: (L) => traverser([[0, 156, "bebe-banane"], [1900 + Math.random() * 500, 144, "bebe-court"], [3500 + Math.random() * 700, 128, "bebe-court"]], Math.random() < .6 ? 1 : -1, L),
   /* Celui à la banane s'arrête et cherche les autres. Ils arrivent quand il est parti, et du mauvais côté. */
   async perdu(L) {
-    const m = L * .42 - LARGE / 2, a = acteur("gorille-banane", { taille: 1.1, x: -LARGE - 20 });
-    await a.bouger(versX(-LARGE - 20, m), { duration: (m + LARGE + 20) / .085 });
-    a.g.className = "perdu"; a.g.style.animation = "none";
-    for (const [n, t] of [[0, 700], [1, 170], [2, 900], [3, 170], [4, 1800], [3, 170], [2, 1300], [1, 170], [0, 1200]]) { poserCadre(a.g, n); await dormir(t); }
-    a.g.className = "gorille-banane"; a.g.style.animation = "";
-    await a.bouger(versX(m, L + 20), { duration: (L - m) / .085 });
+    const l = 156, m = L * .45 - l / 2, a = await acteur("bebe-banane", { large: l, x: -l - 10 });
+    await a.bouger(versX(-l - 10, m), { duration: allure(m + l + 10, l) });
+    const d = 112, b = await acteur("bebe-perdu", { large: d, x: m + (l - d) / 2, boucle: false });
+    a.o.style.visibility = "hidden";
+    await dormir(7900);
+    a.o.style.visibility = ""; b.o.remove();
+    await a.bouger(versX(m, L + 10), { duration: allure(L + 10 - m, l) });
     a.o.remove();
     await dormir(500);
-    await traverser([[0, .98, "gorille"], [1000, .88, "gorille"]], -1, L);
+    await traverser([[0, 144, "bebe-court"], [1500, 128, "bebe-court"]], -1, L);
   },
-  /* Deux petits se mettent des claques, puis l'un des deux se sauve */
-  async bagarre(L) {
-    const m = LARGE + Math.random() * (L - LARGE * 2.6), bas = "translateY(110px)";
-    const a = acteur("bagarre", { taille: 1.06, x: m - 32 }), b = acteur("bagarre", { taille: 1, sens: -1, x: m + 32 });
-    b.g.style.animationDelay = "-.4s";
-    const pose = (x, y) => ({ transform: `translateX(${x}px) ${y || ""}` });
-    await Promise.all([a.bouger([pose(m - 32, bas), pose(m - 32)], { duration: 600, easing: "ease-out" }), b.bouger([pose(m + 32, bas), pose(m + 32)], { duration: 600, delay: 300, easing: "ease-out" })]);
-    a.bouger([0, 9, -4, 12, 0, 7, -3, 10, 0, 6, 0].map((d) => pose(m - 32 + d)), { duration: 5600 });
-    await b.bouger([0, -8, 6, -11, 3, -6, 5, -9, 2, -5, 0].map((d) => pose(m + 32 + d)), { duration: 5600 });
-    for (const [s, x, retard, taille] of [[b, m + 32, 0, 1], [a, m - 32, 700, 1.06]]) setTimeout(() => {
-      s.g.className = "gorille"; s.g.style.animationDelay = ""; s.g.style.transform = `scale(${taille})`;
-      s.bouger(versX(x, L + 20), { duration: (L + 20 - x) / .1 }).then(() => s.o.remove());
-    }, retard);
-    await dormir((L + 60 - m) / .1 + 500);
-  },
-  /* Une tête sort du bord, regarde, et repart */
+  /* Une tête sort du bord, regarde, et repart. Les doigts s'accrochent au bord une fois en haut. */
   async tete(L, bord = auHasard(["bas", "bas", "gauche", "droite"])) {
-    const t = acteur("curieux", { classe: `coucou ${bord}`, cadre: 0 });
+    const l = 168, t = await acteur("bebe-tete", { large: l, classe: `coucou ${bord}`, boucle: false });
     t.o.style.transform = "";
-    if (bord === "bas") t.o.style.left = 20 + Math.random() * (L - 160) + "px"; else t.o.style.top = 34 + Math.random() * 26 + "vh";
-    const cache = { transform: "translateY(100%)" }, sorti = { transform: "translateY(0)" };
-    await t.bouger([cache, sorti], { duration: 1100, easing: "cubic-bezier(.3,1.3,.5,1)" });
-    const cote = Math.random() < .5 ? [1, 2] : [2, 1];
-    for (const [n, ms] of [[0, 1100], [3, 150], [0, 700], [cote[0], 1600], [0, 500], [cote[1], 1500], [0, 900], [3, 150], [0, 800]]) { poserCadre(t.g, n); await dormir(ms); }
-    await t.bouger([sorti, cache], { duration: 700, easing: "ease-in" });
+    if (bord === "bas") t.o.style.left = 16 + Math.random() * (L - l - 32) + "px"; else t.o.style.top = 30 + Math.random() * 26 + "vh";
+    const toile = t.p.toile, cache = { transform: "translateY(86%)" }, sorti = { transform: "none" };
+    await toile.animate([cache, sorti], { duration: 900, easing: "cubic-bezier(.3,1.2,.5,1)", fill: "both" }).finished;
+    t.o.classList.add("accroche");
+    await dormir(6900);
+    t.o.classList.remove("accroche");
+    await toile.animate([sorti, cache], { duration: 600, easing: "ease-in", fill: "both" }).finished;
     t.o.remove();
+    toile.getAnimations().forEach((x) => x.cancel());
   },
 };
 const peutJouer = () => !enScene && !calme.matches && !document.hidden && !feuilles.length && document.body.classList.contains("avec-onglets") && reglage("gorilles", true);
 async function jouerScene(nom, ...suite) {
   if (!peutJouer()) return;
   enScene = true;
-  derniereScene = nom || auHasard(["course", "course", "tete", "tete", "perdu", "bagarre"].filter((x) => x !== derniereScene));
+  derniereScene = nom || auHasard(["course", "course", "tete", "tete", "perdu"].filter((x) => x !== derniereScene));
   try { await SCENES[derniereScene]($("#piste").clientWidth, ...suite); }
   finally { $("#piste").innerHTML = ""; enScene = false; }
 }

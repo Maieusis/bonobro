@@ -2,13 +2,13 @@
    On peut passer à tout moment, et la revoir depuis les paramètres. */
 let etape = "", minuteries = [];
 const plusTard = (f, ms) => minuteries.push(setTimeout(f, calme.matches ? ms / 3 : ms));
-const petitNoel = (c) => `<i class="petit ${c}" aria-hidden="true"></i>`;
+const petitsNoel = `<span class="petits filme" data-film="bebes-noel"><img src="images/bebes-noel.webp" alt=""></span>`;
 const passer = `<button class="lien passer" data-a="finIntro">Passer</button>`;
 const ETAPES = {
-  paquet: () => `<div class="scene-cadeau"><button data-a="ouvrirCadeau" aria-label="Ouvrir le cadeau">${petitNoel("un")}${petitNoel("deux")}<img class="boite" src="images/cadeau-boite.webp" alt=""><img class="couvercle" src="images/cadeau-couvercle.webp" alt=""></button></div>
+  paquet: () => `<div class="scene-cadeau"><button data-a="ouvrirCadeau" aria-label="Ouvrir le cadeau">${petitsNoel}<img class="boite" src="images/cadeau-boite.webp" alt=""><img class="couvercle" src="images/cadeau-couvercle.webp" alt=""></button></div>
     <h2>Les petits ont un truc pour toi</h2><p>Touche le paquet.</p>`,
   noel: () => `<div class="pluie" aria-hidden="true">${calme.matches ? "" : Array.from({ length: 18 }, (_, i) => `<i style="left:${(i * 37 + 5) % 96}%;animation-delay:${(i * .13) % 1.4}s;--t:${(i * 83) % 360}deg">${banane()}</i>`).join("")}</div>
-    <div class="scene-cadeau ouvert"><div>${petitNoel("un")}${petitNoel("deux")}<img class="boite" src="images/cadeau-boite.webp" alt=""><img class="couvercle" src="images/cadeau-couvercle.webp" alt=""></div></div>
+    <div class="scene-cadeau ouvert"><div>${petitsNoel}<img class="boite" src="images/cadeau-boite.webp" alt=""><img class="couvercle" src="images/cadeau-couvercle.webp" alt=""></div></div>
     <h2 class="noel">${net(TEXTES.cadeau.titre)}</h2><p>${net(TEXTES.cadeau.mot)}</p><div class="espace"></div><button class="grand" data-a="etape" data-v="micro">Voir ce que c'est</button>`,
   micro: () => `${passer}${vivant("orang")}<h2>Moi, je lis tes données. Lui, il mange des bananes.</h2><p>Pour commencer, dis à voix haute :</p><p class="a-dire">« Démarrer séance »</p>
     <div class="ecoute" role="status"><span class="ondes" aria-hidden="true">${"<i></i>".repeat(9)}</span><span id="ecoute">J'écoute…</span></div><div class="espace"></div><button class="grand doux tard" data-a="etape" data-v="vanne">Problème ?</button>`,

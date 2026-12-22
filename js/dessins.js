@@ -11,7 +11,7 @@ const TRACES = {
 const icone = (n) => `<svg class="icone i-${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[n]}"/></svg>`;
 const banane = (c = "") => `<img class="banane ${c}" src="images/banane.webp" alt="">`;
 /* Le chimpanzé porte ce qu'il a acheté : chaque accessoire est une image posée par-dessus, au même cadrage */
-const vivant = (qui, porte = qui === "chimp" ? tenue() : []) => `<span class="vivant ${qui}"><img src="images/${qui}.webp" alt=""><img class="yeux" src="images/${qui}-clin.webp" alt="">${porte.map((a) => `<img src="images/boutique/${a}.webp" alt="">`).join("")}</span>`;
+const vivant = (qui, porte = qui === "chimp" ? tenue() : []) => qui === "orang" ? `<span class="vivant orang filme" data-film="orang"><img src="images/orang.webp" alt=""></span>` : `<span class="vivant ${qui}"><img src="images/${qui}.webp" alt=""><img class="yeux" src="images/${qui}-clin.webp" alt="">${porte.map((a) => `<img src="images/boutique/${a}.webp" alt="">`).join("")}</span>`;
 
 /* Les animations se coupent dans les paramètres de l'appli. On ne suit pas celui du téléphone :
    l'économie de batterie l'active souvent toute seule, et les singes seraient figés sans raison. */

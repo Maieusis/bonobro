@@ -1,60 +1,181 @@
 /* Le chimpanzé de l'accueil, en vrai film. Il se la coule douce sur le bord de la carte de la semaine,
-   se redresse, s'étire, se recouche, et mange sa banane quand on le touche.
+   se redresse, s'étire, se recouche, et mange sa banane quand on le touche. Il garde ce qu'il porte.
    Chaque film empile deux images : les couleurs en haut, la découpe en bas. La carte graphique les réunit.
-   Les cadres sont en points de l'image allongée : [gauche, haut, largeur, hauteur]. Le bord de la carte est à 415. */
+   Les cadres sont en points de la scène : [gauche, haut, largeur, hauteur]. Le bord de la carte est à 415. */
 const FILMS = {
-  allonge: { cadre: [110, 50, 992, 660] },
-  banane: { cadre: [110, 30, 1000, 690] },
-  assoit: { cadre: [108.8, -130.7, 996.8, 846] },
-  etire: { cadre: [-98, -168.5, 1362.6, 883.9] },
-  recouche: { cadre: [108.8, -130.7, 996.8, 846] },
+  allonge: { cadre: [195, -46, 900, 720] },
+  jambe: { cadre: [195, -46, 900, 720] },
+  banane: { cadre: [5, -46, 1090, 720] },
+  assoit: { cadre: [195, -46, 900, 720] },
+  etire: { cadre: [385, -46, 900, 720] },
+  recouche: { cadre: [195, -46, 900, 720] },
 };
 const SCENE = { x: -99, y: -172, l: 1364, h: 892 };
 const PEINTRE = {
   points: "attribute vec2 p;uniform vec4 c;varying vec2 t;void main(){t=vec2(p.x,1.-p.y);gl_Position=vec4(c.xy+p*c.zw,0,1);}",
   couleurs: "precision mediump float;varying vec2 t;uniform sampler2D f;void main(){float y=clamp(t.y,.002,.998)*.5;float a=smoothstep(.05,.95,texture2D(f,vec2(t.x,y+.5)).r);gl_FragColor=vec4(texture2D(f,vec2(t.x,y)).rgb*a,a);}",
+  /* Un accessoire : tourné et posé (o), limité à un côté de son image (k), et caché là où passe la tête (e, dans le repère de la tête) */
+  placer: "attribute vec2 p;uniform vec4 m,o,s;varying vec2 t,q;void main(){t=p;vec2 a=p*m.xy;q=vec2(o.x*a.x-o.y*a.y+o.z,o.y*a.x+o.x*a.y+o.w);gl_Position=vec4((q.x-s.x)/s.z*2.-1.,1.-(q.y-s.y)/s.w*2.,0,1);}",
+  accessoire: "precision mediump float;varying vec2 t;varying highp vec2 q;uniform sampler2D f;uniform vec2 k;uniform highp vec4 e;uniform float v;void main(){highp vec2 d=q-e.zw;highp float n=dot(e.xy,e.xy);d=vec2(e.x*d.x+e.y*d.y,e.x*d.y-e.y*d.x)/n;float h=v>.5?smoothstep(.95,1.03,length((d-vec2(283.,153.))/vec2(77.,105.))):1.;gl_FragColor=texture2D(f,t)*(t.x>=k.x&&t.x<=k.y?h:0.);}",
 };
+/* Taille des images d'accessoires, la même que celle du chimpanzé assis */
+const PARURE = { l: 560, h: 795 };
 
+/* Une surface où peindre un film : renvoie une fonction (vidéo, [x, y, largeur, hauteur]) en repère de la carte graphique.
+   Sa fonction poser(image, { o, cote, tete }) ajoute un accessoire par-dessus. */
+function peintre(toile) {
+  const gl = toile.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+  if (!gl) return null;
+  const programme = (points, couleurs) => {
+    const pr = gl.createProgram();
+    for (const [type, code] of [[gl.VERTEX_SHADER, points], [gl.FRAGMENT_SHADER, couleurs]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(pr, s); }
+    gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr);
+    return pr;
+  };
+  const texture = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    for (const [q, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
+    return t;
+  };
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const pr = programme(PEINTRE.points, PEINTRE.couleurs), place = gl.getUniformLocation(pr, "c"), film = texture(), images = new Map();
+  let pa, u;
+  const peindre = (v, cadre) => {
+    gl.useProgram(pr); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, film);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+    gl.uniform4f(place, ...cadre);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  peindre.poser = (image, { o, cote = [0, 1], tete }) => {
+    if (!pa) { pa = programme(PEINTRE.placer, PEINTRE.accessoire); u = Object.fromEntries([..."mosfkev"].map((n) => [n, gl.getUniformLocation(pa, n)])); }
+    gl.useProgram(pa); gl.enable(gl.BLEND);
+    if (images.has(image)) gl.bindTexture(gl.TEXTURE_2D, images.get(image));
+    else {
+      images.set(image, texture());
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+    }
+    gl.uniform4f(u.m, PARURE.l, PARURE.h, 0, 0); gl.uniform4f(u.o, ...o); gl.uniform4f(u.s, SCENE.x, SCENE.y, SCENE.l, SCENE.h);
+    gl.uniform2f(u.k, ...cote); gl.uniform1f(u.v, tete ? 1 : 0); gl.uniform4f(u.e, ...(tete ?? [1, 0, 0, 0]));
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  return peindre;
+}
+/* Le film est chargé en entier avant de jouer : il ne s'arrête jamais en route, même sans réseau */
+async function ouvrirFilm(nom) {
+  const v = document.createElement("video"), f = `films/${nom}.webm`;
+  v.muted = true; v.playsInline = true; v.preload = "auto";
+  const ouvrir = (src) => new Promise((ok, non) => { v.onloadeddata = ok; v.onerror = non; v.src = src; v.load(); });
+  try { const r = await fetch(f); if (!r.ok) throw new Error(f); await ouvrir(URL.createObjectURL(await r.blob())); }
+  catch { await ouvrir(f); }
+  return v;
+}
+
+/* Les autres singes : un petit film chacun. Une seule surface de la carte graphique les peint tous,
+   puis chaque image est recopiée sur sa toile. Un téléphone n'accepte que quelques surfaces à la fois. */
+const ATELIER = { l: 720, h: 520 };
+const atelier = document.createElement("canvas");
+const regard = new IntersectionObserver((l) => { for (const e of l) { e.target.loin = !e.isIntersecting; if (e.isIntersecting) e.target.projecteur.jouer(); } });
+let peindreAtelier;
+function projecteur(nom, { boucle = true } = {}) {
+  const toile = document.createElement("canvas"), c = toile.getContext("2d");
+  let v, tour = 0, tourne = false;
+  toile.className = "film"; toile.setAttribute("aria-hidden", "true");
+  const visible = () => toile.isConnected && !toile.loin && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
+  function peindre() {
+    if (peindreAtelier === undefined) { atelier.width = ATELIER.l; atelier.height = ATELIER.h; atelier.addEventListener("webglcontextlost", () => { peindreAtelier = null; }); peindreAtelier = peintre(atelier); }
+    if (!peindreAtelier || v.readyState < 2) return;
+    const l = v.videoWidth, h = v.videoHeight / 2;
+    if (toile.width !== l || toile.height !== h) { toile.width = l; toile.height = h; }
+    peindreAtelier(v, [-1, 1 - h / ATELIER.h * 2, l / ATELIER.l * 2, h / ATELIER.h * 2]);
+    c.clearRect(0, 0, l, h); c.drawImage(atelier, 0, 0, l, h, 0, 0, l, h);
+    toile.classList.add("vu");
+  }
+  const p = toile.projecteur = {
+    toile,
+    pret: async () => { v ??= await ouvrirFilm(nom); },
+    /* Repart du début, ou d'un autre moment en secondes */
+    caler(t = 0) { if (v) v.currentTime = t; },
+    async jouer() {
+      if (tourne || !visible()) return;
+      tourne = true;
+      const n = ++tour;
+      try {
+        await p.pret();
+        v.loop = boucle;
+        await v.play();
+        let dernier = -1;
+        const image = () => {
+          if (n !== tour) return;
+          if (!visible()) { v.pause(); tourne = false; return; }
+          if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(); }
+          if (v.ended) { tourne = false; return; }
+          requestAnimationFrame(image);
+        };
+        image();
+      } catch { tourne = false; }
+    },
+  };
+  regard.observe(toile);
+  return p;
+}
+/* Partout où une page contient data-film="nom", le film se pose dessus l'image. S'il y en a deux, il va sur celle du dessus. */
+const FILMS_POSES = {};
+function poserFilms() {
+  const places = {};
+  for (const e of document.querySelectorAll("[data-film]")) places[e.dataset.film] = e;
+  for (const [nom, e] of Object.entries(places)) {
+    const p = FILMS_POSES[nom] ??= projecteur(nom);
+    if (p.toile.parentNode !== e) e.append(p.toile);
+    p.jouer();
+  }
+}
+new MutationObserver(poserFilms).observe(document.body, { childList: true, subtree: true });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) poserFilms(); });
+
+const REPOS = ["jambe", "allonge"];
 const chimp = (() => {
   const toile = document.createElement("canvas"), lecteurs = {};
   toile.width = SCENE.l; toile.height = SCENE.h; toile.setAttribute("aria-hidden", "true");
-  let gl, place, etat = "allonge", suite = [], tours = 0, prevus = 2, boucle = 0, montre = false;
+  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 2, boucle = 0, montre = false;
 
   function preparer() {
     if (gl !== undefined) return gl;
-    gl = toile.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false }) || null;
-    if (!gl) return null;
-    const pr = gl.createProgram();
-    for (const [type, code] of [[gl.VERTEX_SHADER, PEINTRE.points], [gl.FRAGMENT_SHADER, PEINTRE.couleurs]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(pr, s); }
-    gl.linkProgram(pr); gl.useProgram(pr);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, "p"); gl.linkProgram(pr); gl.useProgram(pr); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    place = gl.getUniformLocation(pr, "c");
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    for (const [q, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, q, v);
-    toile.addEventListener("webglcontextlost", () => { gl = undefined; toile.classList.remove("vu"); });
+    gl = peintre(toile);
+    toile.addEventListener("webglcontextlost", () => { gl = null; toile.classList.remove("vu"); }, { once: true });
     return gl;
   }
-  /* Le film est chargé en entier avant de jouer : il ne s'arrête jamais en route, même sans réseau */
-  function lecteur(nom) {
-    return lecteurs[nom] ??= (async () => {
-      const v = document.createElement("video");
-      v.muted = true; v.playsInline = true; v.preload = "auto";
-      const f = `films/${nom}.webm`, ouvrir = (src) => new Promise((ok, non) => { v.onloadeddata = ok; v.onerror = non; v.src = src; v.load(); });
-      try { const r = await fetch(f); if (!r.ok) throw new Error(f); await ouvrir(URL.createObjectURL(await r.blob())); }
-      catch { await ouvrir(f); }
-      v.onended = () => { if (etat === nom) enchainer(); };
-      return v;
-    })().catch((e) => { delete lecteurs[nom]; throw e; });
-  }
+  const lecteur = (nom) => lecteurs[nom] ??= ouvrirFilm(nom).then((v) => { v.onended = () => { if (etat === nom) enchainer(); }; return v; }).catch((e) => { delete lecteurs[nom]; throw e; });
   function peindre(v, nom) {
     if (!preparer() || v.readyState < 2) return;
     const [x, y, l, h] = FILMS[nom].cadre;
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
-    gl.uniform4f(place, (x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const porte = parure(nom, v.currentTime);
+    gl(v, [(x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2]);
+    for (const p of porte) gl.poser(...p);
     if (!montre) { montre = true; toile.classList.add("vu"); }
+  }
+  /* Ce qu'il porte, à la bonne place pour cette image du film. Recouché, c'est assis à l'envers. */
+  const accessoires = {};
+  const image = (id) => { const i = accessoires[id] ??= Object.assign(new Image(), { src: `images/boutique/${id}.webp` }); return i.complete && i.naturalWidth ? i : null; };
+  function parure(nom, temps) {
+    const porte = tenue(), envers = nom === "recouche", poses = POSES[envers ? "assoit" : nom];
+    if (!porte.length || !poses) return [];
+    const n = poses.t.length / 4, i = Math.max(0, Math.min(n - 1, (envers ? 192 - temps * 24 - 1 : temps * 24) / 2)), a = Math.floor(i), b = Math.min(n - 1, a + 1);
+    const lire = (q) => { const l = poses[q] ?? poses.t; return [0, 1, 2, 3].map((k) => (l[a * 4 + k] * (1 - i + a) + l[b * 4 + k] * (i - a)) / (k < 2 ? 1000 : 2)); };
+    const tete = lire("t"), l = [], poser = (id, q, reste) => { const im = porte.includes(id) && image(id); if (im) l.push([im, { o: lire(q), ...reste }]); };
+    if (poses.b) { poser("tatouage", "b", { tete }); poser("chaine", "b", { tete }); }
+    /* Une oreille à la fois : celle qui est cachée par la main ou par la tête n'a pas de boucle */
+    const assis = Boolean(poses.d);
+    if (!assis || i < 27 || i > 49) poser("boucles", "g", { cote: [0, .5] });
+    if (assis && i > 15) poser("boucles", "d", { cote: [.5, 1] });
+    poser("lunettes", "t");
+    for (const id of ["casquette", "chapeau", "bonnet"]) poser(id, "h");
+    return l;
   }
   const visible = () => toile.isConnected && !document.hidden && !calme.matches && !feuilles.length;
   async function jouer(nom) {
@@ -66,21 +187,22 @@ const chimp = (() => {
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
       await v.play();
       let dernier = -1;
-      const image = () => {
+      const suivante = () => {
         if (n !== boucle) return v.pause();
         if (!visible()) { v.pause(); return; }
         if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(v, nom); }
-        requestAnimationFrame(image);
+        requestAnimationFrame(suivante);
       };
-      image();
+      suivante();
     } catch { if (n === boucle && nom !== "allonge") { suite = []; etat = "allonge"; jouer("allonge"); } }
   }
   /* Un film se termine : la suite prévue, ou encore un tour allongé, ou il se redresse */
   function enchainer() {
     if (suite.length) return jouer(suite.shift());
-    if (etat !== "allonge") { tours = 0; prevus = 2 + Math.floor(Math.random() * 2); return jouer("allonge"); }
-    if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = ["etire", "recouche"]; return jouer("assoit"); }
-    jouer("allonge");
+    if (!REPOS.includes(etat)) { tours = 0; prevus = 2 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
+    /* Il s'étire la tête en arrière : ses lunettes ou son chapeau ne suivraient pas, il s'en passe */
+    if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = tenue().some((id) => id !== "tatouage" && id !== "chaine") ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
+    jouer(REPOS[tours % REPOS.length]);
   }
   const reprendre = () => { if (visible()) jouer(etat); };
   addEventListener("visibilitychange", reprendre, true);
@@ -88,10 +210,11 @@ const chimp = (() => {
     /* Pose le film dans l'accueil, ou le retrouve là où il en était */
     installer() { const c = $("#chimp"); if (!c) return; if (toile.parentNode !== c) c.append(toile); reprendre(); },
     reprendre,
-    allonge: () => etat === "allonge" || etat === "banane",
+    allonge: () => REPOS.includes(etat) || etat === "banane",
     etat: () => etat,
     /* Vrai si la banane part tout de suite */
-    banane() { if (etat !== "allonge" || calme.matches || !montre) return false; suite = []; tours = 0; jouer("banane"); return true; },
+    /* Avec sa chaîne, il ne mange pas : la banane passerait derrière */
+    banane() { if (!REPOS.includes(etat) || tenue().some((id) => id === "tatouage" || id === "chaine") || calme.matches || !montre) return false; suite = []; tours = 0; jouer("banane"); return true; },
     montrer(nom, ...apres) { suite = apres; jouer(nom); },
   };
 })();
