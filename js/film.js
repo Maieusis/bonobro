@@ -6,9 +6,9 @@ const FILMS = {
   allonge: { cadre: [195, -46, 900, 720] },
   jambe: { cadre: [195, -46, 900, 720] },
   banane: { cadre: [5, -46, 1090, 720] },
-  assoit: { cadre: [195, -46, 900, 720] },
-  etire: { cadre: [385, -46, 900, 720] },
-  recouche: { cadre: [195, -46, 900, 720] },
+  assoit: { cadre: [195, -46, 976, 720] },
+  etire: { cadre: [341, -46, 944, 720] },
+  recouche: { cadre: [195, -46, 976, 720] },
 };
 const SCENE = { x: -99, y: -172, l: 1364, h: 892 };
 const PEINTRE = {
@@ -87,6 +87,15 @@ for (const g of ["touchend", "click"]) addEventListener(g, () => {
   setTimeout(() => { poserFilms(); chimp.reprendre(); }, 60);
 }, { capture: true, passive: true });
 const ouverts = [];
+/* L'instant de l'image vraiment affichée. Le compteur du film a parfois quelques images d'avance, et le chapeau se poserait à côté de la tête. */
+function instant(v) {
+  if (v.requestVideoFrameCallback && !v.suivi) {
+    v.suivi = true;
+    const noterImage = (_, image) => { v.vue = image.mediaTime; v.vueA = performance.now(); v.requestVideoFrameCallback(noterImage); };
+    v.requestVideoFrameCallback(noterImage);
+  }
+  return performance.now() - (v.vueA ?? -1e9) < 250 ? v.vue : v.currentTime;
+}
 /* Le film est chargé en entier avant de jouer : il ne s'arrête jamais en route, même sans réseau */
 async function ouvrirFilm(nom) {
   const v = permis.pop() ?? ecran();
@@ -147,7 +156,8 @@ function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
         const image = () => {
           if (n !== tour) return;
           if (!visible()) { v.voulu = false; v.pause(); tourne = false; return; }
-          if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(); }
+          const t = instant(v);
+          if (t !== dernier && !v.seeking) { dernier = t; peindre(); }
           if (v.ended) { v.voulu = false; tourne = false; if (programme) { nom = programme(nom); p.jouer(); } return; }
           requestAnimationFrame(image);
         };
@@ -161,8 +171,8 @@ function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
 /* Partout où une page contient data-film="nom", le film se pose dessus l'image. S'il y en a deux, il va sur celle du dessus. */
 const FILMS_POSES = {};
 /* L'orang-outan reste tranquille, et lève le doigt une fois de temps en temps */
-let repos = 4;
-const PROGRAMMES = { orang: (fini) => fini === "orang" ? (repos = 5 + Math.floor(Math.random() * 4), "orang-calme") : --repos > 0 ? "orang-calme" : "orang" };
+let repos = 2;
+const PROGRAMMES = { orang: (fini) => fini === "orang" ? (repos = 3 + Math.floor(Math.random() * 3), "orang-calme") : --repos > 0 ? "orang-calme" : "orang" };
 function poserFilms() {
   const places = {};
   for (const e of document.querySelectorAll("[data-film]")) places[e.dataset.film] = e;
@@ -176,6 +186,9 @@ new MutationObserver(poserFilms).observe(document.body, { childList: true, subtr
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poserFilms(); });
 
 const REPOS = ["jambe", "allonge"];
+/* Allongé, il tourne la tête de côté : un chapeau ou des lunettes ne suivraient pas. Il reste alors à balancer sa jambe. */
+const coiffe = () => tenue().some((id) => id !== "tatouage" && id !== "chaine");
+const auRepos = (n) => coiffe() ? "jambe" : REPOS[n % REPOS.length];
 const chimp = (() => {
   const toile = document.createElement("canvas"), lecteurs = {};
   toile.width = SCENE.l; toile.height = SCENE.h; toile.setAttribute("aria-hidden", "true");
@@ -188,10 +201,10 @@ const chimp = (() => {
     return gl;
   }
   const lecteur = (nom) => lecteurs[nom] ??= ouvrirFilm(nom).then((v) => { v.onended = () => { if (etat === nom) enchainer(); }; return v; }).catch((e) => { delete lecteurs[nom]; throw e; });
-  function peindre(v, nom) {
+  function peindre(v, nom, temps) {
     if (!preparer() || v.readyState < 2) return;
     const [x, y, l, h] = FILMS[nom].cadre;
-    const porte = parure(nom, v.currentTime);
+    const porte = parure(nom, temps);
     gl(v, [(x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2]);
     for (const p of porte) gl.poser(...p);
     if (!montre) { montre = true; toile.classList.add("vu"); }
@@ -206,12 +219,11 @@ const chimp = (() => {
     const lire = (q) => { const l = poses[q] ?? poses.t; return [0, 1, 2, 3].map((k) => (l[a * 4 + k] * (1 - i + a) + l[b * 4 + k] * (i - a)) / (k < 2 ? 1000 : 2)); };
     const tete = lire("t"), l = [], poser = (id, q, reste) => { const im = porte.includes(id) && image(id); if (im) l.push([im, { o: lire(q), ...reste }]); };
     if (poses.b) { poser("tatouage", "b", { tete }); poser("chaine", "b", { tete }); }
-    /* Une oreille à la fois : celle qui est cachée par la main ou par la tête n'a pas de boucle */
-    const assis = Boolean(poses.d);
-    if (!assis || i < 27 || i > 49) poser("boucles", "g", { cote: [0, .5] });
-    if (assis && i > 15) poser("boucles", "d", { cote: [.5, 1] });
+    /* Allongé, sa main cache l'oreille de droite */
+    poser("boucles", "g", { cote: [0, .5] });
+    if (poses.d && i > 18) poser("boucles", "d", { cote: [.5, 1] });
     poser("lunettes", "t");
-    for (const id of ["casquette", "chapeau", "bonnet"]) poser(id, "h");
+    for (const id of ["casquette", "chapeau", "bonnet"]) poser(id, "t");
     return l;
   }
   const visible = () => toile.isConnected && !document.hidden && !calme.matches && !feuilles.length;
@@ -228,7 +240,8 @@ const chimp = (() => {
       const suivante = () => {
         if (n !== boucle) { v.voulu = false; return v.pause(); }
         if (!visible()) { v.voulu = false; v.pause(); return; }
-        if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(v, nom); }
+        const t = instant(v);
+        if (t !== dernier && !v.seeking) { dernier = t; peindre(v, nom, t); }
         requestAnimationFrame(suivante);
       };
       suivante();
@@ -239,8 +252,8 @@ const chimp = (() => {
     if (suite.length) return jouer(suite.shift());
     if (!REPOS.includes(etat)) { tours = 0; prevus = 2 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
     /* Il s'étire la tête en arrière : ses lunettes ou son chapeau ne suivraient pas, il s'en passe */
-    if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = tenue().some((id) => id !== "tatouage" && id !== "chaine") ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
-    jouer(REPOS[tours % REPOS.length]);
+    if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
+    jouer(auRepos(tours));
   }
   const reprendre = () => { if (visible()) jouer(etat); };
   addEventListener("visibilitychange", reprendre, true);
