@@ -6,8 +6,9 @@
 const CACHE = "carnet-entrainement-fichiers";
 const FICHIERS = [
   "./", "style.css", "manifest.webmanifest",
-  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/vie.js", "js/boutique.js", "js/intro.js", "js/glisser.js", "js/seance.js",
+  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/film.js", "js/vie.js", "js/boutique.js", "js/intro.js", "js/glisser.js", "js/seance.js",
   "js/choix.js", "js/creer.js", "js/accueil.js", "js/exercices.js", "js/calendrier.js", "js/stats.js", "js/reglages.js", "js/app.js",
+  "films/allonge.webm", "films/assoit.webm", "films/etire.webm", "films/recouche.webm", "films/banane.webm", "images/chimp-allonge.webp",
   "polices/titre.woff2", "polices/corps.woff2",
   "images/banane.webp", "images/chimp.webp", "images/chimp-clin.webp", "images/orang.webp", "images/orang-clin.webp", "images/gorille.webp", "images/gorille-banane.webp",
   "images/perdu.webp", "images/bagarre.webp", "images/tete.webp", "images/petit-noel.webp", "images/cadeau-boite.webp", "images/cadeau-couvercle.webp", "images/coffret.webp",

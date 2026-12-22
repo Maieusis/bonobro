@@ -10,7 +10,7 @@ ECRANS.accueil = () => {
   semaineVue ??= lundiDe(j); jourVu ??= j;
   return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button id="compte" data-a="mesBananes" aria-label="Mes bananes et la boutique">${banane()}<span>${nombre(solde())}</span></button></header>
     ${D.durable ? "" : `<p class="note">Attention, rien n'est enregistré pour l'instant : ce navigateur bloque le stockage.</p>`}
-    <section class="carte" id="semaine"><button id="chimp" class="${vexe() ? "vexe" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes">${vivant("chimp")}</button><div id="semaine-dedans">${semaineHtml()}</div></section>
+    <section class="carte" id="semaine"><button id="chimp" class="${vexe() ? "vexe" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes"><img src="images/chimp-allonge.webp" alt=""></button><div id="semaine-dedans">${semaineHtml()}</div></section>
     ${rappelHtml()}
     <div id="modules"><button class="carte" id="sage" data-a="motSuivant">${sageHtml()}</button>${poidsHtml()}</div>
     ${actionJour()}
@@ -19,8 +19,7 @@ ECRANS.accueil = () => {
 
 function semaineHtml() {
   const j = aujourdhui();
-  return `<div class="nav-semaine"><h2>${jourMois(semaineVue)} au ${jourMois(plusJours(semaineVue, 6))}</h2><div>
-      ${semaineVue !== lundiDe(j) ? `<button class="auj-lien" data-a="revenir">Auj.</button>` : ""}
+  return `<div class="nav-semaine"><span><h2>${jourMois(semaineVue)}<br>au ${jourMois(plusJours(semaineVue, 6))}</h2>${semaineVue !== lundiDe(j) ? `<button class="auj-lien" data-a="revenir">Auj.</button>` : ""}</span><div>
       <button class="rond" data-a="semaine" data-v="-7" aria-label="Semaine d'avant">${icone("retour")}</button><button class="rond" data-a="semaine" data-v="7" aria-label="Semaine d'après">${icone("suivant")}</button></div></div>
     <div class="sept">${JOURS.map((n, i) => {
       const d = plusJours(semaineVue, i), l = seancesDe(d), s = l.find((x) => !x.validee) || l.at(-1), e = s && etatSeance(s), noms = s ? nomCourt(s, D.exos) : [];
@@ -100,8 +99,8 @@ function actionJour() {
 function lancerBanane() {
   if (calme.matches) return;
   const a = $("#chimp").getBoundingClientRect(), b = $("#compte").getBoundingClientRect(), v = document.createElement("img");
-  v.src = "images/banane.webp"; v.className = "vol"; v.style.left = a.left + 88 + "px"; v.style.top = a.top + 50 + "px";
+  v.src = "images/banane.webp"; v.className = "vol"; v.style.left = a.left + a.width * .62 + "px"; v.style.top = a.top + a.height * .5 + "px";
   document.body.append(v);
-  const x = b.left - a.left - 84, y = b.top - a.top - 46;
+  const x = b.left - a.left - a.width * .62 + 4, y = b.top - a.top - a.height * .5 + 4;
   v.animate([{ transform: "none" }, { transform: `translate(${x * .5}px,${y - 44}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${x}px,${y}px) rotate(360deg)` }], { duration: 650, easing: "ease-in-out" }).onfinish = () => { v.remove(); $("#compte")?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], 350); };
 }

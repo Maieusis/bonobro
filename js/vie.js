@@ -37,11 +37,11 @@ function parler(texte) {
   if (!h) return;
   clearTimeout(bulleFin);
   $("#bulle")?.remove();
-  h.insertAdjacentHTML("beforeend", `<button id="bulle" data-a="chut" class="${texte.length > 85 ? "bavarde" : ""}">${net(texte)}</button>`);
-  h.classList.add("parle"); $("#chimp").classList.add("parle");
+  h.insertAdjacentHTML("beforeend", `<button id="bulle" data-a="chut" class="${texte.length > 85 ? "bavarde" : ""} ${chimp.allonge() ? "" : "etroite"}">${net(texte)}</button>`);
+  h.classList.add("parle");
   bulleFin = setTimeout(ACTIONS.chut, 2600 + texte.length * 65);
 }
-ACTIONS.chut = () => { clearTimeout(bulleFin); $("#bulle")?.remove(); for (const x of document.querySelectorAll(".haut, #chimp")) x.classList.remove("parle"); };
+ACTIONS.chut = () => { clearTimeout(bulleFin); $("#bulle")?.remove(); $(".haut")?.classList.remove("parle"); };
 
 /* Il parle une fois par ouverture, puis quand on revient après une demi-heure */
 function saluer() {
@@ -64,7 +64,7 @@ ACTIONS.toucherChimp = () => {
   const t = Date.now();
   touches = [...touches.filter((x) => t - x < 15000), t];
   const n = touches.length - 2, suite = TEXTES.chimpanze.touche;
-  if (n < 0) return lancerBanane();
+  if (n < 0) return chimp.banane() || lancerBanane();
   parler(auHasard(suite[Math.min(n, suite.length - 1)]));
   if (!calme.matches) c.animate([{ rotate: "0deg" }, { rotate: "-4deg" }, { rotate: "4deg" }, { rotate: "0deg" }], 260);
   if (n < suite.length - 1) return;

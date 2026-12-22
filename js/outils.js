@@ -44,6 +44,7 @@ function dessiner() {
   document.body.classList.toggle("avec-onglets", onglet);
   document.body.classList.toggle("avec-pied", !!$("#ecran .pied"));
   $("#onglets").innerHTML = onglet ? ONGLETS.map((o) => `<button data-a="onglet" data-v="${o.id}" ${o.id === nom ? 'aria-current="page"' : ""}>${icone(o.icone)}<span>${o.nom}</span></button>`).join("") : "";
+  chimp.installer();
   if (change) { scrollTo(0, 0); ecranActuel = nom + id; }
 }
 
@@ -77,6 +78,7 @@ addEventListener("popstate", (e) => {
     if (f.avant?.isConnected) f.avant.focus({ preventScroll: true });
   }
   document.body.classList.toggle("bloque", feuilles.length > 0);
+  chimp.reprendre();
 });
 addEventListener("hashchange", () => { if (!feuilles.length) { menage(); dessiner(); } });
 ACTIONS.fermerFeuille = () => fermerFeuille();

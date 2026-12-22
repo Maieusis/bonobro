@@ -1,6 +1,6 @@
 @font-face { font-family: Titre; src: url(polices/titre.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
 @font-face { font-family: Corps; src: url(polices/corps.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
-:root, [data-couleur=ivoire] {
+:root, [data-couleur=ivoire] { --film: min(100vw, 480px);
   color-scheme: light;
   /* Les couleurs. vif : ce qui se touche ou ce qui est choisi. Le jaune est réservé aux bananes, l'orange aux muscles.
      Trois ambiances au choix dans les paramètres : ivoire (celle de départ), foret et prune. */
@@ -82,16 +82,19 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .titre { padding: 6px 0 2px; }
 
 /* Accueil */
-.haut { height: 113px; display: flex; justify-content: space-between; align-items: flex-start; padding-top: 4px; }
+.haut { height: calc(54px + var(--film) * .262); display: flex; justify-content: space-between; align-items: flex-start; padding-top: 4px; }
 .haut h1 { font-size: 38px; line-height: 1.1; }
 #compte { display: flex; align-items: center; gap: 5px; background: var(--carte); border-radius: 99px; padding: 3px 15px 3px 7px; font: 800 26px/1 Titre; height: 46px; } #compte .banane { width: 34px; height: 34px; }
 #semaine { position: relative; padding: 6px 14px 8px; margin: 0; }
-#chimp { position: absolute; width: 142px; height: 168px; left: 50%; margin-left: -64px; top: -126px; z-index: 3; pointer-events: none; }
-#chimp::before { content: ""; position: absolute; inset: 0 12px 44px; pointer-events: auto; }
+/* Le film du chimpanzé fait toute la largeur. Le bord de la carte, où il est allongé, est à 587 sur 892. */
+#chimp { position: absolute; left: 50%; width: var(--film); margin-left: calc(var(--film) / -2); aspect-ratio: 1364 / 892; top: calc(var(--film) * -.4303); z-index: 3; pointer-events: none; }
+#chimp::before { content: ""; position: absolute; left: 30%; right: 11%; top: 27%; bottom: 35%; pointer-events: auto; }
+#chimp canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } #chimp canvas.vu { opacity: 1; }
+#chimp img { position: absolute; left: 15.32%; top: 24.89%; width: 72.73%; } #chimp:has(.vu) img { visibility: hidden; }
 .vivant { display: block; position: relative; width: 100%; height: 100%; transform-origin: 50% 75%; animation: souffle 4.2s ease-in-out infinite; }
 @keyframes souffle { 50% { transform: scale(1.006, 1.014); } }
 .vivant img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.nav-semaine { display: flex; justify-content: space-between; align-items: center; height: 50px; } .nav-semaine > div { display: flex; margin-right: -8px; } .nav-semaine .rond { width: 44px; height: 44px; }
+.nav-semaine { display: flex; justify-content: space-between; align-items: flex-end; height: calc(var(--film) * .205); } .nav-semaine > span { align-self: flex-start; padding-top: 6px; } .nav-semaine h2 { line-height: 1.08; } .nav-semaine > div { display: flex; margin-right: -8px; } .nav-semaine .rond { width: 44px; height: 44px; }
 .auj-lien { font: 700 16px/1 Titre; color: var(--feuille); padding: 0 6px; min-height: 44px; }
 .sept { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .sept > button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 4px; }
@@ -190,7 +193,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 
 #message { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--nav) + 12px); width: max-content; max-width: min(92vw, 448px); display: flex; align-items: center; gap: 6px; background: var(--vif); color: var(--sur-vif); border-radius: 16px; padding: 4px 8px 4px 16px; font-size: 15px; line-height: 1.25; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: .2s; } #message p { padding: 9px 6px 9px 0; } #message button { min-height: 44px; padding: 0 10px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
-@media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 208px; height: 226px; left: -4px; top: 4px; } .haut h1 { font-size: 32px; } #chimp { margin-left: -72px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
+@media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 208px; height: 226px; left: -4px; top: 4px; } .haut h1 { font-size: 32px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
 .calme *, .calme *::before, .calme *::after { animation: none !important; transition: none !important; }
 
 /* Le corps du gorille */
@@ -247,10 +250,10 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 /* La vie des singes : la bulle, la mauvaise humeur, les bébés gorilles */
 main { isolation: isolate; }
 .vivant .yeux { opacity: 0; } .vivant.clin .yeux { opacity: 1; }
-#chimp { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); } #chimp.parle { transform: translateX(48px) rotate(1.5deg); } #chimp.vexe { z-index: -1; transform: translateY(92px); }
+#chimp { transition: transform .6s cubic-bezier(.3, 1.1, .5, 1); } #chimp.vexe { z-index: -1; transform: translateY(66%); }
 .haut { position: relative; } .haut h1 { transition: opacity .2s; } .haut.parle h1 { opacity: 0; }
 #bulle, .bulle-fixe { background: var(--carte); color: var(--encre); border-radius: 18px; font: 600 15.5px/1.22 Corps; text-align: left; position: relative; }
-#bulle { position: absolute; z-index: 4; left: -4px; bottom: 12px; width: max-content; max-width: calc(50% + 4px); padding: 10px 13px 11px; box-shadow: 0 4px 18px #0000001f; transform-origin: 100% 80%; animation: bulle .26s cubic-bezier(.3, 1.4, .5, 1); } #bulle.bavarde { width: calc(50% + 6px); font-size: 14px; line-height: 1.18; padding: 8px 10px 9px 12px; }
+#bulle { position: absolute; z-index: 4; left: -4px; bottom: calc(var(--film) * .135 + 4px); width: max-content; max-width: 63%; padding: 10px 13px 11px; box-shadow: 0 4px 18px #0000001f; transform-origin: 100% 80%; animation: bulle .26s cubic-bezier(.3, 1.4, .5, 1); } #bulle.bavarde { font-size: 14.5px; line-height: 1.18; padding: 8px 10px 9px 12px; } #bulle.etroite { max-width: 37%; font-size: 14px; line-height: 1.18; padding: 8px 10px 9px; bottom: 8px; }
 @keyframes bulle { from { transform: scale(.6); opacity: 0; } }
 #bulle::after { content: ""; position: absolute; right: -8px; bottom: 16px; border: 9px solid transparent; border-right: 0; border-left-color: var(--carte); }
 .anecdote { font-size: 13.5px; line-height: 1.35; color: var(--muet); text-align: center; text-wrap: balance; padding: 24px 14px 0; }
