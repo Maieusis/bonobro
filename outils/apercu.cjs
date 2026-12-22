@@ -5,6 +5,6 @@ for (const d of ["js", "images", "polices", "icones"]) fs.cpSync(path.join(racin
 for (const f of ["style.css", "manifest.webmanifest"]) fs.copyFileSync(path.join(racine, f), path.join(sortie, f));
 fs.copyFileSync(path.join(__dirname, "exemple.js"), path.join(sortie, "js/exemple.js"));
 fs.writeFileSync(path.join(sortie, "index.html"), fs.readFileSync(path.join(racine, "index.html"), "utf8")
-  .replace("<title>BonoBro</title>", `<title>BonoBro, version d'essai</title>\n<meta name="claude:search" content="Version d'essai d'une appli d'entraînement en salle sur le thème des singes. On planifie sa semaine, on coche ses exercices, on note ses charges et on suit ses progrès. Fond marron mat, singes en 3D.">`)
+  .replace("<title>BonoBro</title>", `<title>BonoBro, version d'essai</title>\n<meta name="claude:search" content="Version d'essai d'une appli d'entraînement en salle sur le thème des singes. On planifie sa semaine, on coche ses exercices, on note ses charges et on suit ses progrès. Trois ambiances de couleurs, singes en 3D.">`)
   .replace(/<link rel="manifest".*\n/, "").replace(", viewport-fit=cover", "")
   .replace('<script src="js/app.js">', '<script src="js/exemple.js"></script>\n<script src="js/app.js">'));

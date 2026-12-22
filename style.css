@@ -1,12 +1,25 @@
 @font-face { font-family: Titre; src: url(polices/titre.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
 @font-face { font-family: Corps; src: url(polices/corps.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
-:root {
-  color-scheme: dark;
-  /* Les couleurs. vif : ce qui se touche ou ce qui est choisi. Le jaune est réservé aux bananes, l'orange aux muscles. */
-  --fond: #0c1f1a; --carte: #17332a; --case: #234539; --plein: #356150; --barre: #112a22; --trait: #ffffff14;
-  --encre: #fbf7ea; --doux: #b3c8bb; --muet: #83a092; --vif: #f6eed7; --sur-vif: #14241c; --feuille: #8fdca4;
-  --banane: #ffc83d; --or: #ffc83d; --fait: #ffc83d; --sur-fait: #2c2003; --rouge: #ffa28c; --muscle: #ff803a; --muscle-texte: #ffa066;
+:root, [data-couleur=ivoire] {
+  color-scheme: light;
+  /* Les couleurs. vif : ce qui se touche ou ce qui est choisi. Le jaune est réservé aux bananes, l'orange aux muscles.
+     Trois ambiances au choix dans les paramètres : ivoire (celle de départ), foret et prune. */
+  --fond: #f1ecdf; --carte: #fffefa; --case: #ebe5d6; --plein: #d5cdb8; --barre: #e2dbc9; --choisi: #fffefa; --etoile: #d08a00; --trait: #1c2a221c;
+  --encre: #17251e; --doux: #4d5e55; --muet: #66756b; --vif: #1d4a38; --sur-vif: #fbf7ea; --feuille: #1f7146;
+  --banane: #ffc83d; --or: #875700; --fait: #ffc83d; --sur-fait: #2c2003; --rouge: #a93119; --muscle: #ff803a; --muscle-texte: #b0460d;
   --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px); --nav: calc(66px + var(--bas));
+}
+[data-couleur=foret] {
+  color-scheme: dark;
+  --fond: #0c1f1a; --carte: #17332a; --case: #234539; --plein: #356150; --barre: #112a22; --choisi: #356150; --etoile: #ffc83d; --trait: #ffffff14;
+  --encre: #fbf7ea; --doux: #b3c8bb; --muet: #83a092; --vif: #f6eed7; --sur-vif: #14241c; --feuille: #8fdca4;
+  --or: #ffc83d; --rouge: #ffa28c; --muscle-texte: #ffa066;
+}
+[data-couleur=prune] {
+  color-scheme: dark;
+  --fond: #241019; --carte: #3a1b29; --case: #4e2738; --plein: #713a51; --barre: #2f1520; --choisi: #713a51; --etoile: #ffc83d; --trait: #ffffff14;
+  --encre: #fdf3ea; --doux: #d9b6bf; --muet: #b08c97; --vif: #fbe9dc; --sur-vif: #2c121d; --feuille: #f0a3a8;
+  --or: #ffc83d; --rouge: #ffa28c; --muscle-texte: #ffa066;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html { background: var(--fond); scroll-padding: 70px 0 120px; }
@@ -36,7 +49,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .carte h2 + *, .bloc > * + * { margin-top: 10px; }
 .explique, .bloc p { font-size: 15px; color: var(--doux); }
 .vide-texte { color: var(--doux); text-align: center; padding: 22px 12px; }
-.note { background: #7a2f22; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; font-size: 15px; }
+.note { background: #7a2f22; color: #fbf7ea; border-radius: 14px; padding: 10px 14px; margin-bottom: 12px; font-size: 15px; }
 .espace { flex: 1; min-height: 12px; }
 
 /* Boutons */
@@ -55,10 +68,10 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .puce { flex: none; display: flex; align-items: center; gap: 5px; min-height: 44px; padding: 0 15px; border-radius: 14px; background: var(--case); font-weight: 600; font-size: 15px; } .puce .icone { width: 17px; height: 17px; }
 .puce[aria-pressed=true], .puce.plein { background: var(--vif); color: var(--sur-vif); }
 .bascule { display: flex; background: var(--barre); border-radius: 16px; padding: 4px; margin-bottom: 14px; }
-.bascule button { flex: 1; min-height: 44px; border-radius: 13px; font: 700 18px/1 Titre; color: var(--doux); text-align: center; } .bascule [aria-pressed=true] { background: var(--plein); color: var(--encre); }
+.bascule button { flex: 1; min-height: 44px; border-radius: 13px; font: 700 18px/1 Titre; color: var(--doux); text-align: center; } .bascule [aria-pressed=true] { background: var(--choisi); color: var(--encre); }
 .inter { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; cursor: pointer; } .inter b { display: block; } .inter small { display: block; line-height: 1.25; }
 [role=switch] { appearance: none; flex: none; width: 54px; height: 32px; margin: 0; border-radius: 99px; background: var(--plein); position: relative; transition: background .2s; cursor: pointer; }
-[role=switch]::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: var(--encre); transition: transform .2s; }
+[role=switch]::after { content: ""; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 50%; background: #fffdf6; transition: transform .2s; }
 [role=switch]:checked { background: var(--feuille); } [role=switch]:checked::after { transform: translateX(22px); }
 .texte { width: 100%; height: 54px; border: 2px solid var(--plein); border-radius: 16px; background: var(--barre); padding: 0 15px; font-size: 17px; }
 .texte::placeholder, .recherche input::placeholder { color: var(--muet); }
@@ -140,7 +153,7 @@ input[type=date] { position: absolute; inset: 0; width: 100%; height: 100%; opac
 .outils.libre { position: sticky; top: 0; z-index: 4; background: var(--fond); margin: 0 -16px; padding: 4px 16px 10px; } .recherche { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 16px; background: var(--barre); margin-bottom: 10px; } .recherche input { flex: 1; height: 100%; border: 0; background: none; outline: none; font-size: 17px; } .recherche:focus-within { box-shadow: 0 0 0 2px var(--feuille); }
 .rang-exo { display: flex; align-items: center; border-bottom: 1px solid var(--trait); } .choix { flex: 1; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 7px 2px; } .choix b { display: block; font: 700 18.5px/1.15 Titre; } .choix small { display: block; line-height: 1.25; } .choix:disabled { opacity: .5; }
 .choix em { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--case); display: grid; place-items: center; font: 800 18px/1 Titre; } .choix em .icone { width: 17px; } .choix[aria-pressed=true] em { background: var(--vif); color: var(--sur-vif); }
-.etoile { width: 48px; height: 54px; display: grid; place-items: center; flex: none; color: var(--muet); } .etoile .icone { width: 22px; } .etoile[aria-pressed=true] { color: var(--or); } .etoile[aria-pressed=true] .icone { fill: currentColor; }
+.etoile { width: 48px; height: 54px; display: grid; place-items: center; flex: none; color: var(--muet); } .etoile .icone { width: 22px; } .etoile[aria-pressed=true] { color: var(--etoile); } .etoile[aria-pressed=true] .icone { fill: currentColor; }
 
 /* Calendrier */
 .nav-cal { display: flex; align-items: center; justify-content: space-between; text-align: center; min-height: 52px; } .nav-cal h1 { font-size: 26px; } .nav-cal p { font-size: 14px; color: var(--doux); }
@@ -187,7 +200,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 .gain-bouton { display: inline-flex; align-items: center; gap: 1px; background: #0000001c; border-radius: 99px; padding: 3px 6px 3px 12px; } .gain-bouton .banane, .rappel .banane { width: 28px; height: 28px; }
 
 /* Créer une séance */
-.quel-jour { display: grid; grid-template-columns: 1fr 1.5fr 1.15fr auto; padding: 4px; border-radius: 17px; background: var(--barre); } .quel-jour > * { position: relative; min-height: 44px; min-width: 50px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; font: 700 18px/1 Titre; color: var(--doux); } .quel-jour [aria-pressed=true], .quel-jour .pris { background: var(--plein); color: var(--encre); }
+.quel-jour { display: grid; grid-template-columns: 1fr 1.5fr 1.15fr auto; padding: 4px; border-radius: 17px; background: var(--barre); } .quel-jour > * { position: relative; min-height: 44px; min-width: 50px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; font: 700 18px/1 Titre; color: var(--doux); } .quel-jour [aria-pressed=true], .quel-jour .pris { background: var(--choisi); color: var(--encre); }
 .toutes-semaines { margin-top: 10px; padding: 0 4px; } .toutes-semaines b { font: 700 18px/1 Titre; } .sous-titre { margin: 24px 2px 10px; }
 .departs { display: grid; gap: 10px; } .departs button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 14px 8px 8px; border-radius: 22px; background: var(--carte); } .departs button:active { background: var(--case); } .departs button > span { flex: 1; } .departs button > .vignette { flex: none; } .departs b { display: block; font: 850 28px/1.05 Titre; } .departs small { display: block; line-height: 1.3; margin-top: 3px; } .departs .icone { width: 20px; color: var(--muet); }
 .bloc-liste button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 6px 4px; } .bloc-liste li + li { border-top: 1px solid var(--trait); } .bloc-liste b { flex: 1; font: 700 19px/1.1 Titre; } .bloc-liste small { white-space: nowrap; }
@@ -226,3 +239,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 #sage { background: linear-gradient(100deg, var(--case), var(--carte)); }
 .planning .auj h2 b { background: var(--vif); color: var(--sur-vif); border-radius: 10px; padding: 4px 0; margin-top: 2px; } .planning .auj h2 { color: var(--encre); }
 .feuille .departs button { background: var(--case); }
+/* Le choix des couleurs : trois petits écrans, chacun dans ses propres teintes */
+.ambiances { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; } .ambiances button { padding: 5px 5px 9px; border-radius: 19px; font: 700 17px/1 Titre; text-align: center; color: var(--doux); } .ambiances [aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--vif); color: var(--encre); }
+.ambiances span { display: grid; gap: 6px; padding: 10px 9px; margin-bottom: 9px; border-radius: 14px; background: var(--fond); box-shadow: inset 0 0 0 1px var(--trait); } .ambiances i { height: 20px; border-radius: 6px; background: var(--carte); } .ambiances i:nth-child(2) { background: linear-gradient(90deg, var(--muscle) 0 34%, var(--carte) 0); } .ambiances i:last-child { background: var(--vif); }
+.compteur [data-pas] { background: var(--choisi); }

@@ -62,7 +62,7 @@ let jourAffiche = aujourdhui();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && jourAffiche !== aujourdhui() && !feuilles.length) { jourAffiche = aujourdhui(); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; dessiner(); }
 });
-if (canal) canal.onmessage = async () => { await charger(); if (!feuilles.length && document.activeElement?.tagName !== "INPUT") dessiner(); };
+if (canal) canal.onmessage = async () => { await charger(); colorer(); if (!feuilles.length && document.activeElement?.tagName !== "INPUT") dessiner(); };
 addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas pu enregistrer. Vérifie qu'il reste de la place."));
 
 (async () => {
@@ -70,6 +70,7 @@ addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas
   try { MANIFESTE = await (await fetch("manifest.webmanifest")).json(); } catch { /* le nom manquera, rien d'autre */ }
   document.title = MANIFESTE.name || document.title;
   await charger();
+  colorer();
   if (window.APERCU && !D.seances.size && !reglage("essai", false)) { await regler1("essai", true); await remplirExemple(); }
   menage();
   if (reglage("brouillon", null)) effacer("reglages", "brouillon"); // reste d'une ancienne version

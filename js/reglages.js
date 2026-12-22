@@ -9,10 +9,21 @@ ACTIONS.installer = async () => { const i = invitation; invitation = null; await
 const interrupteur = (id, titre, sous, defaut) => `<label class="inter"><span><b>${titre}</b><small>${sous}</small></span><input type="checkbox" role="switch" data-s="interrupteur" data-v="${id}" ${reglage(id, defaut) ? "checked" : ""}></label>`;
 SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(course, 400); };
 
+/* Les couleurs. Le téléphone en garde aussi une copie dans localStorage, lue avant le premier affichage (index.html). */
+const AMBIANCES = { ivoire: "Ivoire", foret: "Forêt", prune: "Prune" };
+function colorer() {
+  const c = reglage("couleur", "ivoire"), r = document.documentElement;
+  r.dataset.couleur = Object.hasOwn(AMBIANCES, c) ? c : "ivoire";
+  try { localStorage.setItem("couleur", r.dataset.couleur); } catch { /* sans copie, la couleur arrive juste un instant plus tard */ }
+  $("meta[name=theme-color]").content = getComputedStyle(r).getPropertyValue("--fond").trim();
+}
+ACTIONS.couleur = (b) => { regler1("couleur", b.dataset.v); colorer(); for (const x of document.querySelectorAll(".ambiances button")) x.setAttribute("aria-pressed", x === b); };
+
 ECRANS.reglages = () => {
   const caches = [...D.exos.values()].filter((e) => e.masque).length, der = reglage("sauvegarde", null);
   return `<h1 class="titre">Paramètres</h1>
     ${installee() || window.APERCU ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<p>Elle aura son icône sur ton téléphone et marchera sans réseau.</p><button class="grand" data-a="installer">Installer sur ce téléphone</button>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil ».</p><p>Sur un Xiaomi, si l'icône n'apparaît pas, va dans les paramètres du téléphone, ouvre les autorisations de Chrome et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
+    <section class="carte bloc"><h2>Couleurs</h2><div class="ambiances">${Object.entries(AMBIANCES).map(([id, nom]) => `<button data-a="couleur" data-v="${id}" aria-pressed="${document.documentElement.dataset.couleur === id}"><span data-couleur="${id}"><i></i><i></i><i></i></span>${nom}</button>`).join("")}</div></section>
     <section class="carte bloc"><h2>Tes données</h2><p>Tout est gardé sur ce téléphone, et nulle part ailleurs. Avant d'en changer, enregistre une sauvegarde et envoie-la quelque part où tu la retrouveras.</p>
       ${der ? `<p class="explique">Dernière sauvegarde : ${quandCourt(der)}.</p>` : ""}
       <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>
