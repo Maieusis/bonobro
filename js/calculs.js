@@ -118,17 +118,95 @@ function repartition(seances, exos) {
   return { groupes, muscles };
 }
 
-/* Nom affiché quand la séance n'en a pas : les catégories les plus présentes */
-function nomSeance(s, exos) {
-  if (s.nom) return s.nom;
-  const n = {};
-  for (const l of s.exos) {
+/* Les grandes catégories d'une séance, de la plus présente à la moins présente */
+function groupesSeance(s, exos) {
+  const n = {}, faites = lignesFaites(s);
+  for (const l of s.validee && faites.length ? faites : s.exos) {
     const m = exos.get(l.exo)?.principaux[0];
     if (m && MUSCLES[m]) n[MUSCLES[m].groupe] = (n[MUSCLES[m].groupe] || 0) + 1;
   }
-  const tops = GROUPES.filter((g) => n[g.id]).sort((a, b) => n[b.id] - n[a.id]).slice(0, 2).map((g) => g.nom);
+  return GROUPES.filter((g) => n[g.id]).sort((a, b) => n[b.id] - n[a.id]);
+}
+function nomSeance(s, exos) {
+  if (s.nom) return s.nom;
+  const tops = groupesSeance(s, exos).slice(0, 2).map((g) => g.nom);
   if (!tops.length) return "Séance";
   return tops.length === 1 ? tops[0] : `${tops[0]} et ${tops[1].toLowerCase()}`;
+}
+/* Un ou deux mots, pour tenir dans une petite case de calendrier */
+function nomCourt(s, exos) {
+  if (s.nom && s.nom.length <= 8) return [s.nom];
+  const tops = groupesSeance(s, exos).slice(0, 2).map((g) => g.court);
+  return tops.length ? tops : ["Séance"];
+}
+
+/* Kilos soulevés : séries × répétitions × charge, sur les exercices où une charge est notée */
+const kilosDe = (s) => lignesFaites(s).reduce((t, l) => t + (l.charge && l.series && l.reps ? l.series * l.reps * l.charge : 0), 0);
+
+/* Dernier jour où chaque catégorie a été travaillée comme muscle principal, et combien de fois */
+function dernierTravail(seances, exos) {
+  const r = {};
+  for (const s of [...seances].sort(parOrdre)) {
+    const vus = new Set(lignesFaites(s).flatMap((l) => (exos.get(l.exo)?.principaux || []).map((m) => MUSCLES[m]?.groupe)));
+    for (const g of vus) if (g) r[g] = { date: s.date, fois: (r[g]?.fois || 0) + 1 };
+  }
+  return r;
+}
+const joursEntre = (a, b) => Math.round((lireDate(b) - lireDate(a)) / 864e5);
+
+/* Une séance toute prête pour une catégorie : ce qu'il a fait la dernière fois, sinon des classiques */
+function exosPourGroupe(g, seances, exos) {
+  const bons = (ids) => [...new Set(ids)].filter((id) => exos.has(id) && !exos.get(id).masque);
+  for (const s of seances.filter(estFaite).sort(parOrdre).reverse()) {
+    const ids = bons(lignesFaites(s).map((l) => l.exo).filter((id) => MUSCLES[exos.get(id)?.principaux[0]]?.groupe === g));
+    if (ids.length >= (g === "cardio" ? 1 : 2)) return ids;
+  }
+  return bons(CLASSIQUES[g]);
+}
+
+/* La meilleure valeur de chaque séance pour un exercice, dans l'ordre des dates */
+const SUIVI = { charge: ["charge", "kg"], corps: ["reps", "répétitions"], temps: ["secondes", "s"], cardio: ["minutes", "min"] };
+function courbeDe(id, seances, exos) {
+  const champ = SUIVI[exos.get(id)?.mesure || "charge"][0], r = [];
+  for (const s of [...seances].sort(parOrdre)) for (const l of lignesFaites(s)) {
+    if (l.exo !== id || l[champ] == null) continue;
+    const d = r.at(-1), p = { date: s.date, y: l[champ], series: l.series, reps: l.reps, ligne: l };
+    if (d?.date === s.date) { if (p.y > d.y) r[r.length - 1] = p; } else r.push(p);
+  }
+  return r;
+}
+
+/* Ce que l'orang-outan lit dans les données. Il constate ou encourage, jamais il ne reproche. */
+const EN_LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
+function lectures(seances, exos, jour) {
+  const faites = seances.filter(estFaite).sort(parOrdre), r = [];
+  if (!faites.length) return r;
+  const suivis = [...new Set(faites.flatMap((s) => lignesFaites(s).map((l) => l.exo)))].filter((id) => exos.get(id)?.mesure === "charge")
+    .map((id) => ({ id, nom: exos.get(id).nom, pts: courbeDe(id, faites, exos).filter((p) => joursEntre(p.date, jour) <= 70) })).filter((x) => x.pts.length >= 3);
+  const montee = suivis.map((x) => ({ ...x, gain: Math.round((x.pts.at(-1).y - x.pts[0].y) * 100) / 100, part: (x.pts.at(-1).y - x.pts[0].y) / x.pts[0].y })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain || b.part - a.part)[0];
+  if (montee) {
+    const j = joursEntre(montee.pts[0].date, montee.pts.at(-1).date), n = Math.round(j / 7);
+    r.push({ id: "montee", titre: `+${nombre(montee.gain)} kg`, texte: `${montee.nom}, en ${n >= 2 ? `${EN_LETTRES[n] || n} semaines` : `${j} jours`}.`, ligne: montee.pts.map((p) => p.y), vers: "exo-" + montee.id });
+  }
+  const record = relireRecords(faites, exos).battus.filter((b) => joursEntre(b.date, jour) <= 7 && b.exo !== montee?.id).at(-1);
+  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record : ${exos.get(record.exo)?.nom || "exercice"}.`, vers: "exo-" + record.exo });
+  const palier = suivis.find((x) => { const d = x.pts.slice(-3); return joursEntre(d[2].date, jour) <= 14 && d.every((p) => p.y === d[0].y && p.reps >= d[0].reps); });
+  if (palier) { const y = palier.pts.at(-1).y; r.push({ id: "palier", titre: `Prêt pour ${nombre(y + (exos.get(palier.id).pas || 1))} kg ?`, texte: `${palier.nom} : trois séances solides à ${nombre(y)} kg.`, vers: "exo-" + palier.id }); }
+  const travail = dernierTravail(faites, exos);
+  const repose = GROUPES.filter((g) => travail[g.id]?.fois >= 2 && g.id !== "cardio").map((g) => ({ g, j: joursEntre(travail[g.id].date, jour) })).filter((x) => x.j >= 6 && x.j <= 60).sort((a, b) => b.j - a.j)[0];
+  if (repose) {
+    const prevue = seances.filter((s) => s.date >= jour && !estFaite(s) && groupesSeance(s, exos)[0]?.id === repose.g.id).sort(parOrdre)[0];
+    r.push({ id: "repos", titre: `${repose.g.nom} : ${repose.j} jours`, texte: prevue ? `Bien reposé. Ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe à pic.` : "Bien reposé. C'est prêt quand tu veux." });
+  }
+  const suite = semainesDaffilee(faites, jour);
+  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "d'affilée avec au moins une séance. Solide." });
+  const jours = [0, 0, 0, 0, 0, 0, 0];
+  for (const s of faites) jours[(lireDate(s.date).getDay() + 6) % 7]++;
+  const m = Math.max(...jours);
+  if (faites.length >= 6 && jours.filter((x) => x === m).length === 1 && m / faites.length >= .3)
+    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour : ${m} séances sur ${faites.length}.`, barres: jours });
+  if (!r.length) r.push({ id: "debut", titre: "Bon début", texte: "Encore une séance ou deux, et j'aurai des choses à te dire." });
+  return r;
 }
 
 /* Semaines d'affilée avec au moins une séance. La semaine en cours ne casse rien. */
@@ -139,5 +217,3 @@ function semainesDaffilee(seances, jour) {
   while (semaines.has(l)) { n++; l = plusJours(l, -7); }
   return n;
 }
-
-if (typeof module !== "undefined") module.exports = { memoire, valeurs, resume, relireRecords, bananes, bananesDe, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, cleDate, lireDate, GRADES };

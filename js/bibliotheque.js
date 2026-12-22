@@ -1,13 +1,13 @@
 /* Les muscles et les exercices fournis avec l'appli.
    Ne jamais changer un identifiant déjà publié : l'historique s'en sert. */
 const GROUPES = [
-  { id: "pecs", nom: "Pectoraux", muscles: { "pecs-haut": "Haut des pecs", "pecs-bas": "Milieu et bas des pecs" } },
-  { id: "dos", nom: "Dos", muscles: { dorsaux: "Grand dorsal", "milieu-dos": "Milieu du dos", trapezes: "Trapèzes", lombaires: "Bas du dos" } },
-  { id: "epaules", nom: "Épaules", muscles: { "epaules-avant": "Avant d'épaule", "epaules-cote": "Côté d'épaule", "epaules-arriere": "Arrière d'épaule" } },
-  { id: "bras", nom: "Bras", muscles: { biceps: "Biceps", triceps: "Triceps", "avant-bras": "Avant-bras" } },
-  { id: "jambes", nom: "Jambes", muscles: { quadriceps: "Quadriceps", ischios: "Ischios", fessiers: "Fessiers", adducteurs: "Adducteurs", mollets: "Mollets" } },
-  { id: "abdos", nom: "Abdos", muscles: { "grand-droit": "Abdominaux", obliques: "Obliques" } },
-  { id: "cardio", nom: "Cardio", muscles: { coeur: "Cardio" } },
+  { id: "pecs", nom: "Pectoraux", court: "Pecs", muscles: { "pecs-haut": "Haut des pecs", "pecs-bas": "Milieu et bas des pecs" } },
+  { id: "dos", nom: "Dos", court: "Dos", muscles: { dorsaux: "Grand dorsal", "milieu-dos": "Milieu du dos", trapezes: "Trapèzes", lombaires: "Bas du dos" } },
+  { id: "epaules", nom: "Épaules", court: "Épaules", muscles: { "epaules-avant": "Avant d'épaule", "epaules-cote": "Côté d'épaule", "epaules-arriere": "Arrière d'épaule" } },
+  { id: "bras", nom: "Bras", court: "Bras", muscles: { biceps: "Biceps", triceps: "Triceps", "avant-bras": "Avant-bras" } },
+  { id: "jambes", nom: "Jambes", court: "Jambes", muscles: { quadriceps: "Quadriceps", ischios: "Ischios", fessiers: "Fessiers", adducteurs: "Adducteurs", mollets: "Mollets" } },
+  { id: "abdos", nom: "Abdos", court: "Abdos", muscles: { "grand-droit": "Abdominaux", obliques: "Obliques" } },
+  { id: "cardio", nom: "Cardio", court: "Cardio", muscles: { coeur: "Cardio" } },
 ];
 const MUSCLES = {};
 for (const g of GROUPES) for (const [id, nom] of Object.entries(g.muscles)) MUSCLES[id] = { id, nom, groupe: g.id };
@@ -23,10 +23,21 @@ const CHAMPS = {
   minutes: { nom: "Durée", unite: "min", pas: 1, min: 1, max: 600, defaut: 20 },
 };
 const MESURES = {
-  charge: { nom: "Avec une charge", exemple: "4 × 10 à 60 kg", champs: ["series", "reps", "charge"] },
+  charge: { nom: "Avec une charge", exemple: "4 × 10 à 60 kg", champs: ["charge", "series", "reps"] },
   corps: { nom: "Au poids du corps", exemple: "3 × 12", champs: ["series", "reps", "lest"] },
   temps: { nom: "En secondes", exemple: "3 × 45 s", champs: ["series", "secondes"] },
   cardio: { nom: "En minutes", exemple: "20 min", champs: ["minutes"] },
+};
+
+/* Ce que l'appli propose pour une catégorie tant qu'il n'a rien fait dedans */
+const CLASSIQUES = {
+  pecs: ["developpe-couche", "developpe-incline-halteres", "poulie-vis-a-vis", "dips"],
+  dos: ["tirage-vertical", "rowing-barre", "tirage-horizontal", "face-pull"],
+  epaules: ["developpe-epaules-halteres", "elevations-laterales", "oiseau", "shrugs"],
+  bras: ["curl-barre", "triceps-corde", "curl-marteau", "barre-au-front"],
+  jambes: ["squat", "presse", "leg-curl", "leg-extension", "mollets-debout"],
+  abdos: ["crunch-poulie", "releves-jambes", "gainage"],
+  cardio: ["tapis"],
 };
 
 const BIBLIOTHEQUE = [

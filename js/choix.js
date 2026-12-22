@@ -10,53 +10,67 @@ function habituels() {
   return Object.keys(n).filter((id) => D.exos.get(id) && !D.exos.get(id).masque).sort((a, b) => n[b] - n[a]).slice(0, 8).map((id) => D.exos.get(id));
 }
 
-/* Rend la liste des exercices choisis, ou null si on referme sans rien ajouter */
-function choisirExos({ deja = [] } = {}) {
+/* Rend la liste des exercices choisis, ou null si on referme sans rien ajouter.
+   un : on en choisit un seul, et la liste se referme aussitôt. */
+function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des exercices" } = {}) {
   return new Promise((ok) => {
-    choix = { deja: new Set(deja), pris: [], groupe: "", q: "", ok, resultat: null };
-    const f = ouvrirFeuille(() => `${enteteFeuille("Tes exercices")}
+    choix = { deja: new Set(deja), pris: [], groupe, q: "", un, ok, resultat: null };
+    const f = ouvrirFeuille(() => `${enteteFeuille(titre)}
       <div class="outils"><label class="recherche">${icone("chercher")}<input id="recherche-exo" type="search" data-s="chercher" placeholder="Chercher un exercice" autocomplete="off" aria-label="Chercher un exercice"></label>
-      <div class="puces" role="group" aria-label="Muscles">${pucesGroupes("")}</div></div>
+      <div class="puces" role="group" aria-label="Muscles">${pucesGroupes(groupe)}</div></div>
       <div class="liste" id="liste-choix">${listeChoix()}</div>
-      <div class="pied" id="pied-choix">${piedChoix()}</div>`, { pleine: true, titre: "Tes exercices" });
+      <div class="pied" id="pied-choix">${piedChoix()}</div>`, { pleine: true, titre });
     choix.feuille = f;
+    $(".puces [aria-pressed=true]", f.el)?.scrollIntoView({ inline: "center", block: "nearest" });
     f.apres.push(() => { const r = choix.resultat; choix = null; ok(r); });
   });
 }
-const pucesGroupes = (actif) => [{ id: "", nom: "Tous" }, ...GROUPES].map((g) => `<button class="puce" data-a="filtrer" data-v="${g.id}" aria-pressed="${g.id === actif}">${g.nom}</button>`).join("");
+const pucesGroupes = (actif) => [{ id: "", court: "Tous" }, ...(listeExos().some((e) => e.favori) ? [{ id: "favoris", court: "Favoris" }] : []), ...GROUPES].map((g) => `<button class="puce" data-a="filtrer" data-v="${g.id}" aria-pressed="${g.id === actif}">${g.id === "favoris" ? icone("etoile") : ""}${g.court}</button>`).join("");
 
 function filtrerExos(q, groupe) {
   const mots = simple(q).split(/\s+/).filter(Boolean);
-  return listeExos().filter((e) => (!groupe || groupeDe(e) === groupe) &&
+  return listeExos().filter((e) => (!groupe || (groupe === "favoris" ? e.favori : groupeDe(e) === groupe)) &&
     mots.every((m) => simple(`${e.nom} ${nomsMuscles(e.principaux)} ${GROUPES.find((g) => g.id === groupeDe(e))?.nom || ""}`).includes(m)));
 }
 function parGroupes(liste, rendre) {
   return GROUPES.map((g) => { const l = liste.filter((e) => groupeDe(e) === g.id); return l.length ? `<h3>${g.nom}</h3><ul>${l.map(rendre).join("")}</ul>` : ""; }).join("");
 }
+/* Favoris et habitudes d'abord, toute la liste ensuite */
+function sectionsExos(q, groupe, rendre) {
+  const tout = !q && !groupe, fav = tout ? listeExos().filter((e) => e.favori) : [], hab = tout ? habituels().filter((e) => !e.favori) : [];
+  return (fav.length ? `<h3>Tes favoris</h3><ul>${fav.map(rendre).join("")}</ul>` : "") + (hab.length ? `<h3>Tes habitudes</h3><ul>${hab.map(rendre).join("")}</ul>` : "") + parGroupes(filtrerExos(q, groupe), rendre);
+}
+const etoile = (e) => `<button class="etoile" data-a="favori" data-v="${net(e.id)}" aria-pressed="${!!e.favori}" aria-label="${net(e.nom)}, favori">${icone("etoile")}</button>`;
+ACTIONS.favori = (b) => {
+  const e = D.exos.get(b.dataset.v), n = { ...e, favori: !e.favori };
+  garder("exercices", n);
+  for (const x of document.querySelectorAll("[data-a=favori]")) if (x.dataset.v === e.id) x.setAttribute("aria-pressed", n.favori);
+  navigator.vibrate?.(12);
+};
+const derniereFois = (e) => { const m = memoire(e.id, toutesSeances()); return m ? resume(m, e.mesure) : nomsMuscles(e.principaux); };
 function listeChoix() {
-  const { q, groupe } = choix, trouves = filtrerExos(q, groupe), hab = !q && !groupe ? habituels() : [];
+  const { q, groupe } = choix;
   const rendre = (e) => {
-    const pris = choix.pris.includes(e.id), deja = choix.deja.has(e.id);
-    return `<li><button class="choix" data-a="prendre" data-v="${net(e.id)}" aria-pressed="${pris}"><span><b>${net(e.nom)}</b><small>${deja ? "Déjà dans ta séance" : net(nomsMuscles(e.principaux))}</small></span><em>${pris ? icone("coche") : icone("plus")}</em></button></li>`;
+    const i = choix.pris.indexOf(e.id), deja = choix.deja.has(e.id);
+    return `<li class="rang-exo"><button class="choix" data-a="prendre" data-v="${net(e.id)}" ${deja ? "disabled" : ""} aria-pressed="${i >= 0}"><em>${deja ? icone("coche") : i >= 0 ? i + 1 : icone(choix.un ? "echanger" : "plus")}</em><span><b>${net(e.nom)}</b><small>${deja ? "Déjà dans ta séance" : net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`;
   };
-  return (hab.length ? `<h3>Tes habitudes</h3><ul>${hab.map(rendre).join("")}</ul>` : "") + parGroupes(trouves, rendre)
+  return (sectionsExos(q, groupe, rendre) || `<p class="vide-texte">Aucun exercice ne porte ce nom.</p>`)
     + `<button class="ajouter" data-a="creerExo">${icone("plus")} ${q ? `Créer « ${net(q)} »` : "Créer un exercice"}</button>`;
 }
 const piedChoix = () => choix.pris.length ? `<button class="grand" data-a="finChoix">Ajouter ${pluriel(choix.pris.length, "exercice")}</button>` : "";
 function majChoix() { $("#liste-choix").innerHTML = listeChoix(); $("#pied-choix").innerHTML = piedChoix(); }
 
 ACTIONS.filtrer = (b) => {
-  const liste = b.closest(".puces");
-  for (const p of liste.children) p.setAttribute("aria-pressed", p === b);
+  for (const p of b.closest(".puces").children) p.setAttribute("aria-pressed", p === b);
   if (choix) { choix.groupe = b.dataset.v; majChoix(); $("#liste-choix").scrollTop = 0; }
-  else filtrerEcran?.(b.dataset.v);
+  else filtrerEcran(b.dataset.v);
 };
-let filtrerEcran = null;
 SAISIES.chercher = (i) => { choix.q = i.value.trim(); majChoix(); $("#liste-choix").scrollTop = 0; };
 ACTIONS.prendre = (b) => {
   const id = b.dataset.v, i = choix.pris.indexOf(id);
+  if (choix.un) { choix.resultat = [id]; return fermerFeuille(); }
   if (i < 0) choix.pris.push(id); else choix.pris.splice(i, 1);
-  for (const x of $("#liste-choix").querySelectorAll("[data-a=prendre]")) if (x.dataset.v === id) { x.setAttribute("aria-pressed", i < 0); $("em", x).innerHTML = icone(i < 0 ? "coche" : "plus"); }
+  for (const x of $("#liste-choix").querySelectorAll("[data-a=prendre]:not(:disabled)")) { const n = choix.pris.indexOf(x.dataset.v); x.setAttribute("aria-pressed", n >= 0); $("em", x).innerHTML = n >= 0 ? n + 1 : icone("plus"); }
   $("#pied-choix").innerHTML = piedChoix();
 };
 ACTIONS.finChoix = () => { choix.resultat = choix.pris; fermerFeuille(); };
@@ -81,6 +95,7 @@ function ficheHtml() {
       <fieldset><legend>Muscle principal</legend><p>Un seul suffit, mais tu peux en mettre plusieurs.</p>${muscles("principaux")}</fieldset>
       <details ${e.secondaires.length ? "open" : ""}><summary>Muscles secondaires, s'il y en a</summary>${muscles("secondaires")}</details>
       <fieldset><legend>Comment tu le notes</legend><div class="mesures">${Object.entries(MESURES).map(([id, m]) => `<button class="mesure" data-a="mesure" data-v="${id}" aria-pressed="${e.mesure === id}"><b>${m.nom}</b><small>${m.exemple}</small></button>`).join("")}</div></fieldset>
+      <fieldset id="pas-exo" ${e.mesure === "charge" || e.mesure === "corps" ? "" : "hidden"}><legend>Les boutons + et − avancent de</legend><div class="puces libres">${[1, 2, 2.5, 5].map((p) => `<button class="puce" data-a="pasExo" data-v="${p}" aria-pressed="${(e.pas || 1) === p}">${nombre(p)} kg</button>`).join("")}</div></fieldset>
     </div>
     <div class="pied"><button class="grand" data-a="garderExo">Enregistrer</button></div>`;
 }
@@ -94,7 +109,8 @@ ACTIONS.muscle = (b) => {
   majMesures();
 };
 ACTIONS.mesure = (b) => { fiche.e.mesure = b.dataset.v; majMesures(); };
-const majMesures = () => { for (const x of fiche.feuille.el.querySelectorAll("[data-a=mesure]")) x.setAttribute("aria-pressed", fiche.e.mesure === x.dataset.v); };
+ACTIONS.pasExo = (b) => { fiche.e.pas = +b.dataset.v; for (const x of b.parentNode.children) x.setAttribute("aria-pressed", x === b); };
+const majMesures = () => { $("#pas-exo", fiche.feuille.el).hidden = !["charge", "corps"].includes(fiche.e.mesure); for (const x of fiche.feuille.el.querySelectorAll("[data-a=mesure]")) x.setAttribute("aria-pressed", fiche.e.mesure === x.dataset.v); };
 ACTIONS.garderExo = async () => {
   const { e } = fiche;
   e.nom = e.nom.trim();
@@ -106,10 +122,11 @@ ACTIONS.garderExo = async () => {
 };
 const exoVide = (nom = "") => ({ id: "perso-" + nouvelId(), nom, mesure: "charge", principaux: [], secondaires: [] });
 ACTIONS.creerExo = async () => {
-  const groupe = choix?.groupe, e = exoVide(majuscule(choix?.q || ""));
+  const groupe = GROUPES.some((g) => g.id === choix?.groupe) && choix.groupe, e = exoVide(majuscule(choix?.q || ""));
   const muscles = groupe && Object.keys(GROUPES.find((g) => g.id === groupe).muscles);
   if (muscles?.length === 1) e.principaux = muscles;
   const cree = await editerExo(e);
   if (!cree) return;
+  if (choix?.un) { choix.resultat = [cree.id]; return fermerFeuille(); }
   if (choix) { choix.pris.push(cree.id); choix.q = ""; $("#recherche-exo").value = ""; majChoix(); } else dessiner();
 };

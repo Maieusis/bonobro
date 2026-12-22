@@ -6,9 +6,10 @@
 const CACHE = "carnet-entrainement-fichiers";
 const FICHIERS = [
   "./", "style.css", "manifest.webmanifest",
-  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/donnees.js", "js/singe.js", "js/outils.js", "js/seance.js",
-  "js/choix.js", "js/accueil.js", "js/exercices.js", "js/calendrier.js", "js/stats.js", "js/reglages.js", "js/app.js",
-  "polices/shrikhand.woff2", "polices/rubik.woff2",
+  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/glisser.js", "js/seance.js",
+  "js/choix.js", "js/creer.js", "js/accueil.js", "js/exercices.js", "js/calendrier.js", "js/stats.js", "js/reglages.js", "js/app.js",
+  "polices/titre.woff2", "polices/corps.woff2",
+  "images/banane.webp", "images/chimp.webp", "images/chimp-clin.webp", "images/orang.webp", "images/orang-clin.webp", "images/gorille.webp", "images/gorille-banane.webp",
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png",
 ];
 

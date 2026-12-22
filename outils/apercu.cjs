@@ -1,13 +1,10 @@
-/* Rassemble l'appli en une seule page, pour un essai avant la mise en ligne.
-   Usage : node outils/apercu.cjs sortie.html */
-const fs = require("fs"), path = require("path");
-const r = (f) => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const b64 = (f) => fs.readFileSync(path.join(__dirname, "..", f)).toString("base64");
-const manifeste = JSON.parse(r("manifest.webmanifest"));
-let h = r("index.html")
-  .replace(/<title>.*<\/title>/, () => `<title>Essai de l'appli</title>\n<meta name="claude:search" content="Carnet d'entraînement en salle, sur téléphone, avec un singe et des bananes. On choisit ses exercices, on les coche, on note séries, répétitions et charges, puis on valide la séance.">`)
-  .replace(/<link rel="(manifest|icon|apple-touch-icon)".*\n/g, "").replace(", viewport-fit=cover", "")
-  .replace(/<link rel="stylesheet".*>/, () => `<style>${r("style.css").replace(/url\((polices\/[^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${b64(f)})`)}</style>`)
-  .replace(/<script src="([^"]+)"><\/script>/g, (_, f) => `<script>\n${r(f)}</script>`)
-  .replace("<script>", () => `<script>window.MANIFESTE_INTEGRE=${JSON.stringify(manifeste)}</script>\n<script>`);
-fs.writeFileSync(process.argv[2], h);
+/* Prépare une page d'essai, avec des données d'exemple, avant la mise en ligne.
+   Usage : node outils/apercu.cjs dossier-de-sortie */
+const fs = require("fs"), path = require("path"), racine = path.join(__dirname, ".."), sortie = process.argv[2];
+for (const d of ["js", "images", "polices", "icones"]) fs.cpSync(path.join(racine, d), path.join(sortie, d), { recursive: true });
+for (const f of ["style.css", "manifest.webmanifest"]) fs.copyFileSync(path.join(racine, f), path.join(sortie, f));
+fs.copyFileSync(path.join(__dirname, "exemple.js"), path.join(sortie, "js/exemple.js"));
+fs.writeFileSync(path.join(sortie, "index.html"), fs.readFileSync(path.join(racine, "index.html"), "utf8")
+  .replace("<title>BonoBro</title>", `<title>BonoBro, version d'essai</title>\n<meta name="claude:search" content="Version d'essai d'une appli d'entraînement en salle sur le thème des singes. On planifie sa semaine, on coche ses exercices, on note ses charges et on suit ses progrès. Fond marron mat, singes en 3D.">`)
+  .replace(/<link rel="manifest".*\n/, "").replace(", viewport-fit=cover", "")
+  .replace('<script src="js/app.js">', '<script src="js/exemple.js"></script>\n<script src="js/app.js">'));

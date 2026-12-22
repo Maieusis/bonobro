@@ -82,3 +82,7 @@ const effacer = (table, id) => ecrire([[table, "delete", id]]);
 
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const toutesSeances = () => [...D.seances.values()];
+
+/* Réglages : de petites valeurs rangées par nom */
+const reglage = (id, defaut) => D.reglages.get(id)?.valeur ?? defaut;
+const regler1 = (id, valeur) => garder("reglages", { id, valeur });

@@ -15,6 +15,7 @@ function quand(cle) {
   if (cle === plusJours(j, 1)) return "Demain";
   return dateLongue(cle);
 }
+const quandCourt = (cle) => { const j = aujourdhui(), n = joursEntre(cle, j); return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : n === -1 ? "demain" : n > 1 && n < 7 ? lireDate(cle).toLocaleDateString("fr-FR", { weekday: "long" }) : `le ${dateCourte(cle)}`; };
 const exo = (id) => D.exos.get(id) || { id, nom: "Exercice supprimé", mesure: "charge", principaux: [], secondaires: [] };
 const nomsMuscles = (ids) => ids.map((m) => MUSCLES[m]?.nom).filter(Boolean).join(", ");
 
@@ -40,6 +41,7 @@ function dessiner() {
   $("#ecran").className = "ecran-" + nom;
   const onglet = ONGLETS.some((o) => o.id === nom);
   document.body.classList.toggle("avec-onglets", onglet);
+  document.body.classList.toggle("avec-pied", !!$("#ecran .pied"));
   $("#onglets").innerHTML = onglet ? ONGLETS.map((o) => `<button data-a="onglet" data-v="${o.id}" ${o.id === nom ? 'aria-current="page"' : ""}>${icone(o.icone)}<span>${o.nom}</span></button>`).join("") : "";
   if (change) { scrollTo(0, 0); ecranActuel = nom + id; }
 }
@@ -93,12 +95,12 @@ function dire(texte, annuler) {
   minuterie = setTimeout(() => $("#message").classList.remove("vu"), annuler ? 7000 : 3500);
 }
 const taire = () => { $("#message").classList.remove("vu"); annulation = null; };
-ACTIONS.annuler = async () => { $("#message").classList.remove("vu"); await annulation?.(); annulation = null; dessiner(); };
+ACTIONS.annuler = async () => { $("#message").classList.remove("vu"); const f = annulation; annulation = null; await f?.(); dessiner(); };
 const copie = (x) => JSON.parse(JSON.stringify(x));
 
 /* Bouton + ou − : un appui avance d'un pas, un appui long défile */
-function pasAPas(nomChamp, valeur, sens) {
-  const c = CHAMPS[nomChamp];
+function pasAPas(nomChamp, valeur, sens, pas) {
+  const c = { ...CHAMPS[nomChamp], ...(pas && { pas }) };
   if (valeur == null) return sens > 0 ? (c.defaut == null ? c.depart : c.defaut) : c.defaut;
   const v = Math.round((valeur + sens * c.pas) * 100) / 100;
   if (v <= 0 && c.defaut == null) return null;
@@ -114,7 +116,7 @@ function lireNombre(nomChamp, texte) {
 }
 const compteur = (nomChamp, valeur, estime, cible) => {
   const c = CHAMPS[nomChamp];
-  return `<div class="compteur"><span class="libelle" id="l-${cible}-${nomChamp}">${c.nom}${c.unite ? ` <small>(${c.unite})</small>` : ""}</span>
+  return `<div class="compteur c-${nomChamp}"><span class="libelle" id="l-${cible}-${nomChamp}">${c.nom}${c.unite ? ` <small>(${c.unite})</small>` : ""}</span>
     <button data-pas="-1" data-champ="${nomChamp}" data-cible="${cible}" aria-label="Moins, ${c.nom}">${icone("moins")}</button>
     <input id="i-${cible}-${nomChamp}" data-champ="${nomChamp}" data-cible="${cible}" inputmode="${c.decimal ? "decimal" : "numeric"}" autocomplete="off" enterkeyhint="done" aria-labelledby="l-${cible}-${nomChamp}" value="${valeur != null ? nombre(valeur) : ""}" placeholder="${estime ?? "–"}">
     <button data-pas="1" data-champ="${nomChamp}" data-cible="${cible}" aria-label="Plus, ${c.nom}">${icone("plus")}</button></div>`;

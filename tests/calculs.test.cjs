@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js").replace(/if \(typeof module.*/s, "") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, CLASSIQUES, GROUPES, kilosDe, exosPourGroupe, dernierTravail, lectures, nomCourt, courbeDe }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -53,6 +53,32 @@ test("dates : semaines, changement d'heure et d'année", () => {
   ok.equal(A.lundiDe("2027-01-03"), "2026-12-28"); ok.equal(A.plusJours("2026-10-24", 2), "2026-10-26"); ok.equal(A.plusJours("2027-03-27", 7), "2027-04-03");
   const h = ["2026-12-09", "2026-12-16"].map((d) => s(d, [dc(50)]));
   ok.equal(A.semainesDaffilee(h, "2026-12-22"), 2); ok.equal(A.semainesDaffilee(h, "2026-12-29"), 0);
+});
+test("les classiques de chaque catégorie existent et lui appartiennent", () => {
+  for (const g of A.GROUPES) { ok.ok(A.CLASSIQUES[g.id].length); for (const id of A.CLASSIQUES[g.id]) ok.ok(exos.has(id), id); }
+});
+test("une catégorie propose sa dernière séance, sinon les classiques", () => {
+  ok.deepEqual(A.exosPourGroupe("pecs", [], exos), A.CLASSIQUES.pecs);
+  const h = [s("2026-12-01", [l("pec-deck"), l("pompes"), l("squat")]), s("2026-12-05", [l("squat"), l("presse", { fait: false })])];
+  ok.deepEqual(A.exosPourGroupe("pecs", h, exos), ["pec-deck", "pompes"]);
+  ok.deepEqual(A.exosPourGroupe("jambes", h, exos), A.CLASSIQUES.jambes);
+});
+test("kilos soulevés : seulement ce qui est fait et noté", () => {
+  ok.equal(A.kilosDe(s("2026-12-01", [dc(60), dc(70, { fait: false }), l("dips", { series: 3, reps: 10 }), l("squat")])), 2400);
+});
+test("les lectures constatent sans reproche, et rien ne sort sans données", () => {
+  ok.deepEqual(A.lectures([], exos, "2026-12-22"), []);
+  ok.equal(A.lectures([s("2026-12-21", [l("squat")])], exos, "2026-12-22")[0].id, "debut");
+  const h = ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map((d, i) => s(d, [dc(60 + 2 * i)]));
+  const r = A.lectures(h, exos, "2026-12-22");
+  ok.equal(r[0].titre, "+6 kg"); ok.match(r[0].texte, /trois semaines/);
+  ok.ok(!/pas |jamais|manqu|oubli/i.test(r.map((x) => x.titre + x.texte).join()));
+  const p = ["2026-12-07", "2026-12-14", "2026-12-21"].map((d) => s(d, [dc(60)]));
+  ok.match(A.lectures(p, exos, "2026-12-22").find((x) => x.id === "palier").titre, /61 kg/);
+});
+test("nom court pour les petites cases", () => {
+  ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60), l("curl-barre")]), exos), ["Pecs", "Bras"]);
+  ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60)], { nom: "Push" }), exos), ["Push"]);
 });
 test("tous les fichiers de la page sont gardés pour le hors ligne", () => {
   const racine = path.join(__dirname, ".."), sw = fs.readFileSync(racine + "/sw.js", "utf8"), html = fs.readFileSync(racine + "/index.html", "utf8");
