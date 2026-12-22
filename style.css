@@ -116,7 +116,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #sage .mini { position: absolute; left: 14px; bottom: 17px; width: 130px; height: 36px; z-index: 2; }
 .mini path { fill: none; stroke: var(--feuille); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .mini circle { fill: var(--encre); } .mini rect { fill: var(--plein); } .mini rect.ici { fill: var(--feuille); } .mini text { font: 650 12px Titre; fill: var(--doux); }
 .pages { position: absolute; left: 16px; bottom: 6px; display: flex; gap: 4px; z-index: 3; } .pages i { width: 5px; height: 5px; border-radius: 50%; background: var(--plein); } .pages .ici { background: var(--vif); }
-.cadre-orang { position: absolute; right: 0; bottom: 0; width: 204px; height: 180px; overflow: hidden; border-radius: 0 0 22px 0; pointer-events: none; } .cadre-orang .vivant { width: 226px; height: 245px; left: 2px; top: -14px; }
+.cadre-orang { position: absolute; right: 0; bottom: 0; width: 204px; height: 180px; overflow: hidden; border-radius: 0 0 22px 0; pointer-events: none; } .cadre-orang .vivant { width: 208px; height: 180px; left: -3px; top: 1px; }
 #poids { min-height: 104px; display: grid; grid-template-columns: 1fr 134px; gap: 12px; align-items: end; padding: 14px; text-align: left; }
 #poids h2 { font: 650 15px/1.2 Corps; color: var(--doux); } #poids b { font: 850 34px/1.08 Titre; display: block; margin: 0; } #poids p { font-size: 15px; line-height: 1.25; }
 .six { display: flex; align-items: flex-end; gap: 6px; height: 76px; } .six i { flex: 1; border-radius: 4px; background: var(--plein); } .six .ici { background: var(--feuille); }
@@ -193,7 +193,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 
 #message { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--nav) + 12px); width: max-content; max-width: min(92vw, 448px); display: flex; align-items: center; gap: 6px; background: var(--vif); color: var(--sur-vif); border-radius: 16px; padding: 4px 8px 4px 16px; font-size: 15px; line-height: 1.25; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: .2s; } #message p { padding: 9px 6px 9px 0; } #message button { min-height: 44px; padding: 0 10px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
-@media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 208px; height: 226px; left: -4px; top: 4px; } .haut h1 { font-size: 32px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
+@media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 186px; height: 161px; left: -3px; top: 20px; } .haut h1 { font-size: 32px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
 .calme *, .calme *::before, .calme *::after { animation: none !important; transition: none !important; }
 
 /* Le corps du gorille */
@@ -273,7 +273,7 @@ main { isolation: isolate; }
 .boutique .pied .grand { flex: 1; } .boutique .tete-feuille { margin-bottom: 0; } .coffret .jauge { margin: 12px 0; }
 /* L'introduction */
 .intro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 8px 4px calc(18px + var(--bas)); overflow-y: auto; } .intro > * { flex-shrink: 0; } .intro > .espace { flex-shrink: 1; } .intro h2 { font-size: 30px; text-wrap: balance; } .intro p { font-size: 18px; color: var(--doux); text-wrap: balance; max-width: 30ch; }
-.intro .passer { position: absolute; top: calc(8px + var(--haut)); right: 8px; width: auto; padding: 0 12px; z-index: 2; } .intro .vivant { width: 268px; height: 290px; margin-top: 34px; }
+.intro .passer { position: absolute; top: calc(8px + var(--haut)); right: 8px; width: auto; padding: 0 12px; z-index: 2; } .intro .vivant { width: 310px; height: 268px; margin-top: 44px; }
 .scene-cadeau { width: 320px; height: 330px; } .scene-cadeau > * { display: block; position: relative; width: 100%; height: 100%; } .scene-cadeau img { position: absolute; left: 30px; bottom: -14px; width: 260px; height: 260px; transform-origin: 50% 60%; }
 .petit { position: absolute; width: 176px; height: 132px; background: url(images/petit-noel.webp) 0 0 / 100% 100%; } .petit.un { left: -8px; top: 52px; rotate: -9deg; } .petit.deux { right: -8px; top: 44px; scale: -1 1; rotate: 9deg; }
 .paquet .petit { animation: guette 2.6s ease-in-out infinite; } .paquet .deux { animation-delay: -1.1s; } @keyframes guette { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(26px); } }
@@ -283,6 +283,6 @@ main { isolation: isolate; }
 .ecoute { display: grid; justify-items: center; gap: 8px; min-height: 74px; color: var(--doux); } .ondes { display: flex; align-items: center; gap: 5px; height: 40px; } .ondes i { width: 6px; height: 100%; border-radius: 3px; background: var(--feuille); animation: onde .9s ease-in-out infinite alternate; } .ondes i:nth-child(3n) { animation-duration: .6s; } .ondes i:nth-child(2n) { animation-duration: .75s; animation-delay: -.4s; } @keyframes onde { from { transform: scaleY(.14); } to { transform: scaleY(.9); } }
 .tard { animation: tard .4s 3.4s both; } @keyframes tard { from { opacity: 0; transform: translateY(12px); pointer-events: none; } }
 .intro ol { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; } .intro ol li { display: flex; align-items: center; gap: 14px; background: var(--carte); border-radius: 18px; padding: 12px 16px; font-size: 15px; line-height: 1.3; color: var(--doux); } .intro ol b { display: block; font: 800 20px/1.15 Titre; color: var(--encre); } .intro ol .icone { color: var(--feuille); }
-.intro.regles .vivant { width: 176px; height: 190px; margin-top: 0; }
-@media (max-height: 700px) { .intro .vivant { width: 206px; height: 223px; margin-top: 26px; } .intro { gap: 10px; } }
+.intro.regles .vivant { width: 208px; height: 180px; margin-top: 0; }
+@media (max-height: 700px) { .intro .vivant { width: 240px; height: 208px; margin-top: 26px; } .intro { gap: 10px; } }
 .anecdote b { color: var(--doux); }
