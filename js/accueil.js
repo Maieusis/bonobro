@@ -8,12 +8,13 @@ const etatSeance = (s) => estFaite(s) ? "fait" : s.date < aujourdhui() ? "rate" 
 ECRANS.accueil = () => {
   const j = aujourdhui();
   semaineVue ??= lundiDe(j); jourVu ??= j;
-  return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button id="compte" data-a="mesBananes" aria-label="Mes bananes">${banane()}<span>${nombre(bananes(toutesSeances(), D.exos))}</span></button></header>
+  return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button id="compte" data-a="mesBananes" aria-label="Mes bananes et la boutique">${banane()}<span>${nombre(solde())}</span></button></header>
     ${D.durable ? "" : `<p class="note">Attention, rien n'est enregistré pour l'instant : ce navigateur bloque le stockage.</p>`}
-    <section class="carte" id="semaine"><button id="chimp" data-a="lancerBanane" aria-label="Le chimpanzé aux bananes">${vivant("chimp")}</button><div id="semaine-dedans">${semaineHtml()}</div></section>
+    <section class="carte" id="semaine"><button id="chimp" class="${boude() ? "boude" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes">${vivant("chimp")}</button><div id="semaine-dedans">${semaineHtml()}</div></section>
     ${rappelHtml()}
     <div id="modules"><button class="carte" id="sage" data-a="motSuivant">${sageHtml()}</button>${poidsHtml()}</div>
-    ${actionJour()}`;
+    ${actionJour()}
+    <p class="anecdote">${net(anecdote())}</p>`;
 };
 
 function semaineHtml() {
@@ -96,17 +97,11 @@ function actionJour() {
     : `<button class="grand" data-a="preparer">${icone("plus")} Créer une séance</button>`}</div>`;
 }
 
-ACTIONS.lancerBanane = () => {
+function lancerBanane() {
   if (calme.matches) return;
   const a = $("#chimp").getBoundingClientRect(), b = $("#compte").getBoundingClientRect(), v = document.createElement("img");
   v.src = "images/banane.webp"; v.className = "vol"; v.style.left = a.left + 88 + "px"; v.style.top = a.top + 50 + "px";
   document.body.append(v);
   const x = b.left - a.left - 84, y = b.top - a.top - 46;
   v.animate([{ transform: "none" }, { transform: `translate(${x * .5}px,${y - 44}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${x}px,${y}px) rotate(360deg)` }], { duration: 650, easing: "ease-in-out" }).onfinish = () => { v.remove(); $("#compte")?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], 350); };
-};
-ACTIONS.mesBananes = () => {
-  const t = bananes(toutesSeances(), D.exos), g = gradeDe(t);
-  ouvrirFeuille(() => `${enteteFeuille(`${nombre(t)} banane${t >= 2 ? "s" : ""}`)}<p class="grade">${net(g.nom)}</p>
-    ${g.suivant ? `<div class="jauge"><i style="width:${Math.round((t - g.seuil) / (g.suivant.seuil - g.seuil) * 100)}%"></i></div><p class="explique">Encore ${nombre(g.suivant.seuil - t)} avant de devenir « ${net(g.suivant.nom)} ».</p>` : `<p class="explique">Tu es tout en haut de l'arbre.</p>`}
-    <p class="explique">Chaque exercice rapporte ${BANANES_EXO} bananes quand tu valides ta séance. Si tu soulèves plus lourd que jamais, c'est ${BANANES_RECORD} de plus.</p>`, { titre: "Mes bananes" });
-};
+}

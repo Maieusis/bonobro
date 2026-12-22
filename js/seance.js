@@ -200,8 +200,10 @@ async function validerSeance(s) {
 function feter(s, records, gain, avant) {
   const g = gradeDe(avant + gain), monte = g.rang > gradeDe(avant).rang, n = lignesFaites(s).length;
   const pluie = calme.matches ? "" : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 5) % 96}%;animation-delay:${(i * .13) % 1.1}s;--t:${(i * 83) % 360}deg">${banane()}</i>`).join("");
+  const phrase = piocher(TEXTES.chimpanze[records.length ? "record" : "valide"]);
+  crier(records.length ? "gorille" : "chimpanze");
   ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>${vivant("chimp")}
-    <h2>${net(auHasard(TEXTES.finDeSeance))}</h2>
+    <h2>${net(phrase)}</h2>
     <p class="gain">+${gain} ${banane()}</p>
     <p class="explique">${pluriel(n, "exercice")}, ${n * BANANES_EXO} bananes${records.length ? `, et ${records.length * BANANES_RECORD} de plus pour ${records.length > 1 ? "tes records" : "ton record"}` : ""}.</p>
     ${records.map((r) => `<p class="record">${icone("coupe")}<span><b>${net(exo(r.exo).nom)} : ${nombre(r.charge)} kg</b>Avant, c'était ${nombre(r.avant)} kg</span></p>`).join("")}

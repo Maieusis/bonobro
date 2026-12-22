@@ -1,11 +1,137 @@
-/* Les phrases du singe. C'est ici que se mettent les blagues et les anecdotes.
-   Chaque liste peut contenir autant de phrases qu'on veut, l'appli en choisit une.
+/* Tout ce que disent les singes. C'est ici que se mettent les blagues et les anecdotes.
+   Chaque liste peut contenir autant de phrases qu'on veut, l'appli en choisit une et évite de se répéter.
    Garde les guillemets autour de chaque phrase et la virgule à la fin. */
 const TEXTES = {
-  // Grand écran de fin de séance
-  finDeSeance: [
-    "Ça, c'est fait !",
-    "Belle séance !",
-    "La jungle est fière !",
+  /* Le chimpanzé, dans sa bulle sur l'accueil et à la fin d'une séance */
+  chimpanze: {
+    ouvre: [
+      "Quelqu'un a envie d'une banane ?...",
+      "Viens récupérer ta banane mon mignon.",
+      "Ah merde, t'es là. J'étais tout nu. Enfin comme d'hab.",
+      "On a presque 99 % d'ADN en commun. T'as clairement pas eu les 99 bons.",
+      "Fais comme chez toi. Touche pas aux bananes.",
+      "Il manque une banane. Je préfère te le dire avant que tu comptes.",
+      "J'ai jamais payé un abonnement de salle de ma vie. Regarde le bestiau.",
+      "J'ai rien foutu de la journée et je suis toujours plus fort que toi. La vie est mal faite.",
+      "Si on te demande, t'as pas de singe dans ton téléphone.",
+      "Parle doucement, y a le vieux roux qui dort.",
+      "Le gros gorille a demandé de tes nouvelles. J'ai dit que tu t'entraînais. Me fais pas passer pour un menteur.",
+      "T'as une tête à faire du dos aujourd'hui.",
+      "Je te suis pas, on est juste dans le même téléphone.",
+      "Moi aussi j'ai voulu faire une appli de sport avec un humain dedans. Personne en a voulu.",
+      "T'as pris du dos ou c'est ton t-shirt qui a rétréci ?",
+      "J'ai vu ton historique. Je juge pas. Je suis un singe.",
+    ],
+    absent: [
+      "T'étais où ? J'ai mangé trois bananes, j'étais mort d'inquiétude.",
+      "Ah, un revenant.",
+      "J'ai commencé à parler à la banane. Elle répond mieux que toi.",
+      "Tranquille. Moi non plus j'ai rien fait. Mais moi je suis un singe.",
+      "Les petits pensaient que t'étais mort. Ils s'étaient déjà partagé tes bananes.",
+      "T'inquiète, tes muscles t'attendent. Enfin ceux qui restent.",
+      "J'ai failli mettre ta place sur Leboncoin.",
+    ],
+    prevu: [
+      "Vas-y, je te regarde. Je vais pas t'aider, mais je te regarde.",
+      "C'est pas lourd. Enfin moi je trouve.",
+      "Lâche ton téléphone. Pas moi, je suis dedans. Mais lâche-le.",
+      "Range tes haltères après. On n'est pas des animaux. Enfin toi.",
+    ],
+    jambes: ["Jour des jambes. Bon courage pour les escaliers."],
+    pecs: ["Encore des pecs ? T'as des jambes aussi, à ce qu'on m'a dit."],
+    rien: [
+      "Rien de prévu aujourd'hui. Moi non plus. On est bien là.",
+      "Tu fais rien ? Nickel, pousse-toi, je m'allonge.",
+      "Repos aujourd'hui. Fais pas genre t'es déçu.",
+    ],
+    nuit: [
+      "Il est tard, frère. Même les chauves-souris sont couchées.",
+      "Tu dors pas ? Moi non plus. J'ai mangé onze bananes.",
+      "Va dormir, les muscles ça pousse la nuit. C'est le vieux qui l'a dit, et il dort tout le temps.",
+    ],
+    matin: [
+      "T'es debout à cette heure-là pour soulever de la fonte ? Et c'est moi l'animal.",
+      "Café, banane, salle. Dans cet ordre, sinon tu vas le regretter.",
+    ],
+    lundi: ["Lundi. Tout le monde fait pecs. Sois original, fais pecs aussi."],
+    valide: [
+      "Tiens, ta banane. Je l'ai à peine léchée.",
+      "Bien joué. Va te laver maintenant.",
+      "Franchement ? J'aurais pas misé sur toi. Bravo.",
+      "C'est qui le patron ? C'est le gorille. Mais t'es pas loin.",
+      "T'as bien mérité de rien faire jusqu'à demain.",
+      "Je suis fier de toi. Le répète pas.",
+      "Demain tu pourras plus lever les bras. Pense à te gratter maintenant.",
+      "Propre. Même le vieux a ouvert un œil.",
+      "Séance validée. Va manger, t'as une sale tête.",
+    ],
+    record: [
+      "OK là, respect. J'ai lâché ma banane.",
+      "Attends, refais voir ? Non parce que là j'y crois pas.",
+      "T'as pris quoi ce matin ? J'en veux.",
+      "Le gorille a rien dit, mais il a hoché la tête. Il hoche jamais la tête.",
+      "Appelle ta mère. Dis-lui.",
+      "Doucement, tu vas finir par nous ressembler.",
+    ],
+    // Quand on le touche : dans l'ordre, jusqu'à ce qu'il boude
+    touche: [
+      ["Touche pas."],
+      ["J'ai dit touche pas."],
+      ["Tu veux que je te touche, moi ?", "Non mais c'est quoi ton problème ?", "T'as de la chance qu'il y ait une vitre."],
+      ["Continue et je te jette un truc. Et ce sera pas une banane."],
+      ["OK. Je boude."],
+    ],
+    boutique: [
+      "La chaîne en or, c'est pour le style. Le style, ça se discute pas.",
+      "Avec les boucles d'oreilles on dirait mon ex.",
+      "Le bonnet, ça me gratte. Mais je suis beau.",
+    ],
+    fauche: ["T'as pas assez de bananes. Moi non plus je suis pas riche, on va pas pleurer."],
+    coffretLoin: ["Le coffret ? T'as vu le prix ? Retourne à la salle."],
+    coffretGagne: ["Des mois de sueur pour des bananes. T'es vraiment des nôtres."],
+  },
+
+  /* Le cadeau du premier lancement. Le mot s'affiche quand le paquet s'ouvre. */
+  cadeau: { titre: "Joyeux Noël !", mot: "Cette appli, y en a une seule au monde, et elle est pour toi." },
+
+  /* Le message prêt à envoyer quand il s'offre le coffret de bananes */
+  coffret: "J'ai débloqué le coffret de bananes sur BonoBro. J'attends ma livraison.",
+
+  /* Une anecdote par jour, en bas de l'accueil. Toutes vérifiées, merci de ne pas en inventer. */
+  anecdotes: [
+    "Un gorille qui se frappe la poitrine s'entend à plus d'un kilomètre.",
+    "Plus un gorille est gros, plus son tambourinage est grave. Impossible de bluffer.",
+    "Congo, un chimpanzé, a fait environ 400 dessins et peintures. Picasso en aurait accroché un dans son atelier.",
+    "En 2005, trois tableaux peints par un chimpanzé se sont vendus plus de 25 000 dollars.",
+    "Quand on lui retirait un tableau pas fini, le chimpanzé Congo piquait une crise.",
+    "Le plus gros primate vivant est le gorille des plaines de l'Est. Le mâle peut dépasser 200 kg.",
+    "Le plus grand singe de l'histoire mesurait environ 3 mètres. Il a disparu il y a plus de 200 000 ans.",
+    "Le plus petit singe du monde, le ouistiti pygmée, pèse une centaine de grammes. Comme une banane.",
+    "Le ouistiti pygmée mesure moins de 16 cm sans la queue, et il saute jusqu'à 5 mètres.",
+    "Un orang-outan sauvage nommé Rakus a soigné sa blessure au visage avec une plante mâchée. Elle s'est refermée en quelques jours.",
+    "Orang-outan vient du malais et veut dire « personne de la forêt ».",
+    "Chaque soir, l'orang-outan se refait un lit dans les arbres, avec matelas, oreiller et parfois un toit.",
+    "Bras écartés, un orang-outan mâle mesure environ 2 mètres.",
+    "Une maman orang-outan attend six à neuf ans entre deux petits.",
+    "Chez les bonobos, ce sont les femelles qui commandent.",
+    "Quand on chatouille un bonobo, il rit un peu comme un bébé humain, en plus aigu.",
+    "Les bonobos et les chimpanzés vivent chacun d'un côté du fleuve Congo.",
+    "Le bonobo et le chimpanzé n'ont qu'environ 0,4 % de différence dans leur génome.",
+    "Un gorille se fait un nouveau lit chaque nuit.",
+    "Bras écartés, un gorille mâle peut mesurer 2,60 mètres.",
+    "Les gorilles ont des empreintes digitales, toutes différentes, comme nous.",
+    "Le dos argenté du gorille vient avec l'âge, vers 15 ans.",
+    "En 2005, on a vu une gorille sauvage mesurer la profondeur de l'eau avec un bâton avant de traverser.",
+    "En 1960, on a vu pour la première fois un chimpanzé fabriquer un outil : une brindille pour pêcher des termites.",
+    "Ayumu, un chimpanzé japonais, a battu des humains adultes à un jeu de mémoire avec des chiffres.",
+    "Le premier grand singe dans l'espace s'appelait Ham. C'était un chimpanzé, le 31 janvier 1961.",
+    "À poids égal, le muscle d'un chimpanzé est environ 1,35 fois plus puissant que le nôtre.",
+    "Le rire du chimpanzé ressemble plus à un halètement qu'à un éclat de rire.",
+    "On a vu des chimpanzés écraser des insectes pour les poser sur leurs blessures.",
+    "Certains singes hurleurs sentent la nourriture à 2 kilomètres.",
+    "Sun Wukong, le Roi Singe des légendes chinoises, se bat avec un bâton de presque 8 tonnes.",
+    "D'un seul salto, Sun Wukong parcourt 54 000 kilomètres. Plus que le tour de la Terre.",
+    "Son Goku, dans Dragon Ball, est inspiré de Sun Wukong, le Roi Singe chinois.",
+    "Sun Wukong est devenu immortel, entre autres, en mangeant des pêches qu'il devait garder.",
   ],
 };

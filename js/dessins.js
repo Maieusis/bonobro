@@ -10,7 +10,8 @@ const TRACES = {
 };
 const icone = (n) => `<svg class="icone i-${n}" viewBox="0 0 24 24" aria-hidden="true"><path d="${TRACES[n]}"/></svg>`;
 const banane = (c = "") => `<img class="banane ${c}" src="images/banane.webp" alt="">`;
-const vivant = (qui) => `<span class="vivant ${qui}"><img src="images/${qui}.webp" alt=""><img src="images/${qui}-clin.webp" alt=""></span>`;
+/* Le chimpanzé porte ce qu'il a acheté : chaque accessoire est une image posée par-dessus, au même cadrage */
+const vivant = (qui, porte = qui === "chimp" ? tenue() : []) => `<span class="vivant ${qui}"><img src="images/${qui}.webp" alt=""><img class="yeux" src="images/${qui}-clin.webp" alt="">${porte.map((a) => `<img src="images/boutique/${a}.webp" alt="">`).join("")}</span>`;
 
 const calme = matchMedia("(prefers-reduced-motion: reduce)");
 /* Clignement : de temps en temps, au hasard */
@@ -22,26 +23,6 @@ const calme = matchMedia("(prefers-reduced-motion: reduce)");
     cligner();
   }, 1800 + Math.random() * 3200);
 })();
-
-/* Les bébés gorilles : seulement sur les écrans à onglets, jamais pendant un geste, une saisie ou une séance */
-let dernierGeste = 0, courseEnCours = false;
-for (const t of ["pointerdown", "scroll", "input"]) addEventListener(t, () => { dernierGeste = Date.now(); }, { capture: true, passive: true });
-function course() {
-  const piste = $("#piste");
-  if (courseEnCours || calme.matches || document.hidden || feuilles.length || !document.body.classList.contains("avec-onglets") || !reglage("gorilles", true)) return;
-  courseEnCours = true;
-  const L = piste.clientWidth, gauche = Math.random() < .4, duree = 3000 + Math.random() * 900;
-  let reste = 3;
-  [[0, .86, "gorille-banane"], [620 + Math.random() * 250, .76, "gorille"], [1050 + Math.random() * 350, .66, "gorille"]].forEach(([retard, e, img], n) => {
-    const o = document.createElement("div"), g = document.createElement("i");
-    g.style.cssText = `background-image:url(images/${img}.webp);animation-delay:${-n * .19}s;transform:scale(${gauche ? -e : e},${e})`;
-    o.append(g); piste.append(o);
-    const dep = `translateX(${gauche ? L + 20 : -136}px)`, arr = `translateX(${gauche ? -136 : L + 20}px)`;
-    o.style.transform = dep;
-    o.animate([{ transform: dep }, { transform: arr }], { duration: duree * (1 - .03 * n), delay: retard, fill: "both" }).onfinish = () => { o.remove(); if (!--reste) courseEnCours = false; };
-  });
-}
-(function hasard() { setTimeout(() => { if (Date.now() - dernierGeste > 4000) course(); hasard(); }, 25000 + Math.random() * 35000); })();
 
 /* Le père gorille, de face et de dos. Chaque muscle est une image posée sur le corps au repos :
    plus il a travaillé, plus on la voit. muscles : { biceps: 3, ... } */

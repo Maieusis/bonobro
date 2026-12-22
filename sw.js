@@ -6,10 +6,13 @@
 const CACHE = "carnet-entrainement-fichiers";
 const FICHIERS = [
   "./", "style.css", "manifest.webmanifest",
-  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/glisser.js", "js/seance.js",
+  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/vie.js", "js/boutique.js", "js/intro.js", "js/glisser.js", "js/seance.js",
   "js/choix.js", "js/creer.js", "js/accueil.js", "js/exercices.js", "js/calendrier.js", "js/stats.js", "js/reglages.js", "js/app.js",
   "polices/titre.woff2", "polices/corps.woff2",
   "images/banane.webp", "images/chimp.webp", "images/chimp-clin.webp", "images/orang.webp", "images/orang-clin.webp", "images/gorille.webp", "images/gorille-banane.webp",
+  "images/perdu.webp", "images/bagarre.webp", "images/tete.webp", "images/petit-noel.webp", "images/cadeau-boite.webp", "images/cadeau-couvercle.webp", "images/coffret.webp",
+  "images/boutique/boucles.webp", "images/boutique/boucles-vignette.webp", "images/boutique/bonnet.webp", "images/boutique/bonnet-vignette.webp", "images/boutique/casquette.webp", "images/boutique/casquette-vignette.webp", "images/boutique/tatouage.webp", "images/boutique/tatouage-vignette.webp", "images/boutique/chapeau.webp", "images/boutique/chapeau-vignette.webp", "images/boutique/lunettes.webp", "images/boutique/lunettes-vignette.webp", "images/boutique/chaine.webp", "images/boutique/chaine-vignette.webp",
+  "sons/chimpanze.mp3", "sons/gorille.mp3", "sons/rale.mp3",
   "images/corps/dos-adducteurs.webp", "images/corps/dos-avant-bras.webp", "images/corps/dos-corps.webp", "images/corps/dos-dorsaux.webp", "images/corps/dos-epaules-arriere.webp", "images/corps/dos-epaules-cote.webp", "images/corps/dos-fessiers.webp", "images/corps/dos-ischios.webp", "images/corps/dos-lombaires.webp", "images/corps/dos-milieu-dos.webp", "images/corps/dos-mollets.webp", "images/corps/dos-obliques.webp", "images/corps/dos-quadriceps.webp", "images/corps/dos-trapezes.webp", "images/corps/dos-triceps.webp", "images/corps/face-adducteurs.webp", "images/corps/face-avant-bras.webp", "images/corps/face-biceps.webp", "images/corps/face-corps.webp", "images/corps/face-dorsaux.webp", "images/corps/face-epaules-avant.webp", "images/corps/face-epaules-cote.webp", "images/corps/face-grand-droit.webp", "images/corps/face-mollets.webp", "images/corps/face-obliques.webp", "images/corps/face-pecs-bas.webp", "images/corps/face-pecs-haut.webp", "images/corps/face-quadriceps.webp", "images/corps/face-trapezes.webp", "images/corps/face-triceps.webp",
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png",
 ];

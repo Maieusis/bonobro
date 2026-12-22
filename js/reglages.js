@@ -7,7 +7,7 @@ const installee = () => matchMedia("(display-mode: standalone)").matches || navi
 ACTIONS.installer = async () => { const i = invitation; invitation = null; await i?.prompt(); dessiner(); };
 
 const interrupteur = (id, titre, sous, defaut) => `<label class="inter"><span><b>${titre}</b><small>${sous}</small></span><input type="checkbox" role="switch" data-s="interrupteur" data-v="${id}" ${reglage(id, defaut) ? "checked" : ""}></label>`;
-SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(course, 400); };
+SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(() => jouerScene("course"), 400); if (i.dataset.v === "cris" && i.checked) crier("chimpanze"); };
 
 /* Les couleurs. Le téléphone en garde aussi une copie dans localStorage, lue avant le premier affichage (index.html). */
 const AMBIANCES = { ivoire: "Ivoire", foret: "Forêt", prune: "Prune" };
@@ -29,7 +29,8 @@ ECRANS.reglages = () => {
       <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>
       ${partageable() ? `<button class="lien" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
       <label class="lien">Récupérer une sauvegarde<input id="fichier" type="file" accept=".json,.txt,application/json,text/plain" class="cache"></label></section>
-    <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}
+    <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}${interrupteur("cris", "Les cris", "Quand tu valides une séance, et plus fort pour un record", true)}${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}
+      <button class="lien" data-a="revoirIntro">Revoir l'introduction</button>
       ${caches ? `<button class="lien" data-a="remettreExos">Remettre ${caches >= 2 ? `les ${caches} exercices retirés` : "l'exercice retiré"} dans la liste</button>` : ""}
       ${window.APERCU ? `<button class="lien" data-a="exemple">Remplir avec des données d'exemple</button><button class="lien danger" data-a="toutVider">Repartir de zéro</button>` : ""}</section>`;
 };
@@ -72,6 +73,7 @@ function lireSauvegarde(texte) {
       exos: s.exos.filter((l) => l && idOk(l.exo)).map((l) => { const r = { k: idOk(l.k) ? l.k : nouvelId(), exo: l.exo, fait: !!l.fait }; for (const c of Object.keys(CHAMPS)) if (num(l[c])) r[c] = l[c]; return r; }),
     })),
     types: tableau(d.types).map((t) => ({ id: t.id, nom: txt(t.nom) || "Sans nom", exos: (Array.isArray(t.exos) ? t.exos : []).filter(idOk) })),
+    boutique: lireBoutique((Array.isArray(d.reglages) ? d.reglages : []).find((r) => r?.id === "boutique")?.valeur),
   };
 }
 async function remplacerTout(n) {
@@ -80,6 +82,7 @@ async function remplacerTout(n) {
     for (const x of D[cle].values()) if (table !== "exercices" || x.garde) ops.push([table, "delete", x.id]);
     for (const x of n[table]) ops.push([table, "put", x]);
   }
+  ops.push(["reglages", "put", { id: "boutique", valeur: n.boutique || lireBoutique() }]);
   await ecrire(ops);
   for (const e of BIBLIOTHEQUE) if (!D.exos.has(e.id)) D.exos.set(e.id, { ...e, fourni: true });
 }
@@ -95,7 +98,7 @@ document.addEventListener("change", async (ev) => {
   ACTIONS.finImport = () => { oui = true; fermerFeuille(); };
   await new Promise((ok) => f.apres.push(ok));
   if (!oui) return;
-  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()] };
+  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], boutique: boutique() };
   await remplacerTout(n);
   dessiner();
   dire("Tes données sont de retour.", () => remplacerTout(avant));
