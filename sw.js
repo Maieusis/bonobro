@@ -17,7 +17,7 @@ const FICHIERS = [
   "sons/chimpanze.mp3", "sons/gorille.mp3", "sons/rale.mp3",
   "images/corps/dos-avant-bras.webp", "images/corps/dos-corps.webp", "images/corps/dos-dorsaux.webp", "images/corps/dos-epaules-arriere.webp", "images/corps/dos-epaules-cote.webp", "images/corps/dos-fessiers.webp", "images/corps/dos-ischios.webp", "images/corps/dos-lombaires.webp", "images/corps/dos-milieu-dos.webp", "images/corps/dos-mollets.webp", "images/corps/dos-obliques.webp", "images/corps/dos-trapezes.webp", "images/corps/dos-triceps.webp", "images/corps/face-adducteurs.webp", "images/corps/face-avant-bras.webp", "images/corps/face-biceps.webp", "images/corps/face-corps.webp", "images/corps/face-dorsaux.webp", "images/corps/face-epaules-avant.webp", "images/corps/face-epaules-cote.webp", "images/corps/face-grand-droit.webp", "images/corps/face-mollets.webp", "images/corps/face-obliques.webp", "images/corps/face-pecs-bas.webp", "images/corps/face-pecs-haut.webp", "images/corps/face-quadriceps.webp", "images/corps/face-trapezes.webp", "images/corps/face-triceps.webp",
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png",
-];
+].map((f) => /iP(hone|ad|od)/.test(navigator.userAgent) ? f.replace(".webm", ".mp4") : f);
 
 /* Tout ou rien : si un seul fichier manque, on garde la version en place */
 async function rafraichir() {

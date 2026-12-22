@@ -66,14 +66,44 @@ function peintre(toile) {
   };
   return peindre;
 }
+/* Android lit les films en webm, l'iPhone préfère le mp4. Si l'un ne passe pas, on essaie l'autre. */
+const POMME = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && !/Chrome|Firefox/.test(navigator.userAgent));
+const FORMATS = POMME ? ["mp4", "webm"] : ["webm", "mp4"];
+/* L'iPhone met en pause un film qui n'est pas dans la page : ils sont rangés dans un coin, invisibles */
+const coulisses = document.createElement("div");
+coulisses.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1";
+coulisses.setAttribute("aria-hidden", "true");
+document.body.append(coulisses);
+const ecran = () => { const v = document.createElement("video"); v.muted = v.playsInline = true; for (const a of ["muted", "playsinline"]) v.setAttribute(a, ""); v.preload = "auto"; if (POMME) { v.style.cssText = "position:absolute;width:2px;height:2px"; coulisses.append(v); } return v; };
+/* Quand le téléphone économise sa batterie, un film attend parfois un premier geste. On prépare alors tous les écrans pendant ce geste. */
+const permis = [];
+let refuse = false, erreurFilm = "";
+function noter(e) { erreurFilm = `${e?.name ?? ""} ${e?.message ?? e?.type ?? ""}`.trim(); if (e?.name === "NotAllowedError") refuse = true; }
+for (const g of ["touchend", "click"]) addEventListener(g, () => {
+  if (!refuse) return;
+  refuse = false;
+  for (const v of ouverts) if (v.paused) v.play().then(() => { if (!v.voulu) v.pause(); }).catch(() => {});
+  while (permis.length < 12) { const v = ecran(); v.load(); permis.push(v); }
+  setTimeout(() => { poserFilms(); chimp.reprendre(); }, 60);
+}, { capture: true, passive: true });
+const ouverts = [];
 /* Le film est chargé en entier avant de jouer : il ne s'arrête jamais en route, même sans réseau */
 async function ouvrirFilm(nom) {
-  const v = document.createElement("video"), f = `films/${nom}.webm`;
-  v.muted = true; v.playsInline = true; v.preload = "auto";
-  const ouvrir = (src) => new Promise((ok, non) => { v.onloadeddata = ok; v.onerror = non; v.src = src; v.load(); });
-  try { const r = await fetch(f); if (!r.ok) throw new Error(f); await ouvrir(URL.createObjectURL(await r.blob())); }
-  catch { await ouvrir(f); }
-  return v;
+  const v = permis.pop() ?? ecran();
+  const ouvrir = (src) => new Promise((ok, non) => {
+    const fin = setTimeout(() => non(new Error("trop long")), 9000), clore = (f) => (e) => { clearTimeout(fin); v.onloadedmetadata = v.onloadeddata = v.onerror = null; f(e); };
+    /* L'iPhone n'annonce que la durée du film tant qu'il n'a pas commencé */
+    v.onloadeddata = clore(ok); if (POMME) v.onloadedmetadata = v.onloadeddata; v.onerror = clore(() => non(v.error ?? new Error("illisible")));
+    v.src = src;
+  });
+  let erreur;
+  for (const format of FORMATS) {
+    const f = `films/${nom}.${format}`;
+    for (const source of [async () => { const r = await fetch(f); if (!r.ok) throw new Error(f); return URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: `video/${format}` })); }, async () => f]) {
+      try { await ouvrir(await source()); ouverts.push(v); return v; } catch (e) { erreur = e; noter(e); }
+    }
+  }
+  throw erreur;
 }
 
 /* Les autres singes : un petit film chacun. Une seule surface de la carte graphique les peint tous,
@@ -108,17 +138,18 @@ function projecteur(nom, { boucle = true } = {}) {
       try {
         await p.pret();
         v.loop = boucle;
+        v.voulu = true;
         await v.play();
         let dernier = -1;
         const image = () => {
           if (n !== tour) return;
-          if (!visible()) { v.pause(); tourne = false; return; }
+          if (!visible()) { v.voulu = false; v.pause(); tourne = false; return; }
           if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(); }
           if (v.ended) { tourne = false; return; }
           requestAnimationFrame(image);
         };
         image();
-      } catch { tourne = false; }
+      } catch (e) { tourne = false; noter(e); }
     },
   };
   regard.observe(toile);
@@ -185,16 +216,17 @@ const chimp = (() => {
       if (n !== boucle || !visible()) return;
       etat = nom;
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
+      v.voulu = true;
       await v.play();
       let dernier = -1;
       const suivante = () => {
-        if (n !== boucle) return v.pause();
-        if (!visible()) { v.pause(); return; }
+        if (n !== boucle) { v.voulu = false; return v.pause(); }
+        if (!visible()) { v.voulu = false; v.pause(); return; }
         if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(v, nom); }
         requestAnimationFrame(suivante);
       };
       suivante();
-    } catch { if (n === boucle && nom !== "allonge") { suite = []; etat = "allonge"; jouer("allonge"); } }
+    } catch (e) { noter(e); if (n === boucle && e?.name !== "NotAllowedError" && nom !== "allonge") { suite = []; etat = "allonge"; jouer("allonge"); } }
   }
   /* Un film se termine : la suite prévue, ou encore un tour allongé, ou il se redresse */
   function enchainer() {

@@ -147,5 +147,11 @@ async function jouerScene(nom, ...suite) {
   try { await SCENES[derniereScene]($("#piste").clientWidth, ...suite); }
   finally { $("#piste").innerHTML = ""; enScene = false; }
 }
-/* La première peu après l'ouverture, puis une toutes les demi-minutes environ */
-(function hasard(attente) { setTimeout(() => { if (Date.now() - dernierGeste > 1500) jouerScene(); hasard(16000 + Math.random() * 16000); }, attente); })(9000);
+/* La première juste après l'ouverture, puis quelques secondes de calme entre deux. S'il touche l'écran, on attend qu'il ait fini. */
+(async () => {
+  for (let attente = 3500; ; attente = 5000 + Math.random() * 5000) {
+    await dormir(attente);
+    while (Date.now() - dernierGeste < 1500 || !peutJouer()) await dormir(1000);
+    await jouerScene().catch(() => {});
+  }
+})();
