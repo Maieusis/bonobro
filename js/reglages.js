@@ -8,22 +8,17 @@ ACTIONS.installer = async () => { const i = invitation; invitation = null; await
 
 const interrupteur = (id, titre, sous, defaut) => `<label class="inter"><span><b>${titre}</b><small>${sous}</small></span><input type="checkbox" role="switch" data-s="interrupteur" data-v="${id}" ${reglage(id, defaut) ? "checked" : ""}></label>`;
 SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(course, 400); };
-ACTIONS.reglerRepos = (b) => { regler1("repos", +b.dataset.v); for (const x of b.parentNode.children) x.setAttribute("aria-pressed", x === b); if (+b.dataset.v) navigator.vibrate?.([120, 80, 120]); };
 
 ECRANS.reglages = () => {
-  const caches = [...D.exos.values()].filter((e) => e.masque).length, der = reglage("sauvegarde", null), repos = reglage("repos", 0);
+  const caches = [...D.exos.values()].filter((e) => e.masque).length, der = reglage("sauvegarde", null);
   return `<h1 class="titre">Paramètres</h1>
     ${installee() || window.APERCU ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<p>Elle aura son icône sur ton téléphone et marchera sans réseau.</p><button class="grand" data-a="installer">Installer sur ce téléphone</button>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil ».</p><p>Sur un Xiaomi, si l'icône n'apparaît pas, va dans les paramètres du téléphone, ouvre les autorisations de Chrome et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
-    <section class="carte bloc"><h2>Pendant la séance</h2>
-      <p>Le temps de repos se compte tout seul après chaque série. Le téléphone peut vibrer quand il est écoulé, si l'appli est ouverte.</p>
-      <div class="puces libres" role="group" aria-label="Vibrer après">${[[0, "Jamais"], [60, "1 min"], [90, "1 min 30"], [120, "2 min"], [180, "3 min"]].map(([v, t]) => `<button class="puce" data-a="reglerRepos" data-v="${v}" aria-pressed="${v === repos}">${t}</button>`).join("")}</div>
-      ${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}</section>
     <section class="carte bloc"><h2>Tes données</h2><p>Tout est gardé sur ce téléphone, et nulle part ailleurs. Avant d'en changer, enregistre une sauvegarde et envoie-la quelque part où tu la retrouveras.</p>
       ${der ? `<p class="explique">Dernière sauvegarde : ${quandCourt(der)}.</p>` : ""}
       <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>
       ${partageable() ? `<button class="lien" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
       <label class="lien">Récupérer une sauvegarde<input id="fichier" type="file" accept=".json,.txt,application/json,text/plain" class="cache"></label></section>
-    <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}
+    <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}
       ${caches ? `<button class="lien" data-a="remettreExos">Remettre ${caches >= 2 ? `les ${caches} exercices retirés` : "l'exercice retiré"} dans la liste</button>` : ""}
       ${window.APERCU ? `<button class="lien" data-a="exemple">Remplir avec des données d'exemple</button><button class="lien danger" data-a="toutVider">Repartir de zéro</button>` : ""}</section>`;
 };
@@ -32,7 +27,7 @@ ACTIONS.remettreExos = async () => { await ecrire([...D.exos.values()].filter((e
 /* Sauvegarde : un simple fichier texte, relisible par l'appli */
 const contenuSauvegarde = () => JSON.stringify({
   format: NOM_BASE, version: VERSION_DONNEES, date: new Date().toISOString(),
-  exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], reglages: [...D.reglages.values()].filter((r) => r.id !== "brouillon"),
+  exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], reglages: [...D.reglages.values()],
 });
 const nomFichier = (ext) => `sauvegarde-entrainement-${aujourdhui()}.${ext}`;
 const partageable = () => { try { return !!navigator.canShare?.({ files: [new File(["x"], "x.txt", { type: "text/plain" })] }); } catch { return false; } };
@@ -63,7 +58,7 @@ function lireSauvegarde(texte) {
     exercices: tableau(d.exercices).map((e) => ({ id: e.id, nom: txt(e.nom) || "Sans nom", mesure: Object.hasOwn(MESURES, e.mesure) ? e.mesure : "charge", principaux: muscles(e.principaux), secondaires: muscles(e.secondaires), masque: !!e.masque, recordManuel: num(e.recordManuel), favori: !!e.favori, ...(num(e.pas) && { pas: e.pas }) })).filter((e) => e.principaux.length),
     seances: tableau(d.seances).filter((s) => /^\d{4}-\d\d-\d\d$/.test(s.date) && Array.isArray(s.exos)).map((s) => ({
       id: s.id, date: s.date, cree: num(s.cree) || 0, nom: txt(s.nom), type: idOk(s.type) ? s.type : null, validee: !!s.validee, ...(idOk(s.serie) && { serie: s.serie }), ...(num(s.debut) && { debut: s.debut }), ...(num(s.fin) && { fin: s.fin }),
-      exos: s.exos.filter((l) => l && idOk(l.exo)).map((l) => { const r = { k: idOk(l.k) ? l.k : nouvelId(), exo: l.exo, fait: !!l.fait }; for (const c of Object.keys(CHAMPS)) if (num(l[c])) r[c] = l[c]; if (num(l.series_faites)) r.series_faites = l.series_faites; return r; }),
+      exos: s.exos.filter((l) => l && idOk(l.exo)).map((l) => { const r = { k: idOk(l.k) ? l.k : nouvelId(), exo: l.exo, fait: !!l.fait }; for (const c of Object.keys(CHAMPS)) if (num(l[c])) r[c] = l[c]; return r; }),
     })),
     types: tableau(d.types).map((t) => ({ id: t.id, nom: txt(t.nom) || "Sans nom", exos: (Array.isArray(t.exos) ? t.exos : []).filter(idOk) })),
   };

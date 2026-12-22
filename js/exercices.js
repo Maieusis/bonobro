@@ -49,19 +49,19 @@ ACTIONS.supprimerExo = () => {
   dire("Exercice retiré. Tes anciennes séances le gardent.", () => garder("exercices", { ...e, masque: false }));
 };
 
-/* Ses séances enregistrées : « Jambes », « Haut du corps »... */
+/* Ses séances enregistrées : « Push », « Haut du corps »... */
 const listeTypes = () => {
   const types = [...D.types.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}"><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · faite ${quandCourt(d.date)}` : ""}</small><span>${net(t.exos.map((x) => exo(x).nom).join(", "))}</span></button></li>`; }).join("")}</ul>`
-    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances favorites</h2><p>Garde ici celles que tu refais souvent, comme « Jambes ». Tu les relanceras en un geste.</p></section>`}
+    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Garde ici celles que tu refais souvent, comme « Push » ou « Haut du corps ». Tu les relanceras en un geste.</p></section>`}
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };
 ACTIONS.creerType = async () => {
-  const exos = await choisirExos({ titre: "Ses exercices" });
+  const exos = await choisirExos({ titre: "Ses exercices", bouton: "C'est bon" });
   if (!exos?.length) return;
-  const nom = await demanderNom("Nom de cette séance", nomSeance({ exos: exos.map((x) => ({ exo: x })) }, D.exos));
-  if (!nom) return;
-  const t = { id: nouvelId(), nom, exos };
+  const nom = await demanderNom("Comment tu l'appelles ?", "", nomSeance({ exos: exos.map((x) => ({ exo: x })) }, D.exos));
+  if (nom == null) return;
+  const t = { id: nouvelId(), nom: nom || nomSeance({ exos: exos.map((x) => ({ exo: x })) }, D.exos), exos };
   await garder("types", t);
   aller("type-" + t.id);
 };
@@ -89,7 +89,6 @@ ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuil
 ACTIONS.lancerType = async () => {
   const t = typeCourant(), s = nouvelleSeance(aujourdhui(), t.exos.map((x) => nouvelleLigne(x)), { nom: t.nom, type: t.id });
   await garder("seances", s);
-  ligneOuverte = s.exos[0].k;
   aller("seance-" + s.id);
 };
-ACTIONS.planifierType = () => { const t = typeCourant(); preparer({ date: plusJours(aujourdhui(), 1), exos: t.exos, nom: t.nom, type: t.id }); };
+ACTIONS.planifierType = () => { const t = typeCourant(); preparer({ date: plusJours(aujourdhui(), 1), modele: { titre: t.nom, exos: t.exos, nom: t.nom, type: t.id } }); };

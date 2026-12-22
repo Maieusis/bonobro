@@ -49,10 +49,10 @@ ACTIONS.semaine = (b) => {
 ACTIONS.revenir = () => { semaineVue = lundiDe(aujourdhui()); jourVu = aujourdhui(); majSemaine(); majModules(); };
 ACTIONS.jourVu = (b) => { jourVu = b.dataset.v; majSemaine(); $(`[data-a=jourVu][data-v="${jourVu}"]`).focus({ preventScroll: true }); };
 
-/* Il a coché, mais oublié de valider : un geste suffit */
+/* Une séance prévue hier et pas validée : il l'a peut-être faite. Un geste suffit, et la question ne revient pas. */
 function rappelHtml() {
-  const j = aujourdhui(), s = toutesSeances().filter((x) => x.date < j && x.date >= plusJours(j, -7) && estFaite(x) && !x.validee).sort(parOrdre).at(-1);
-  return s ? `<section class="carte rappel"><button data-a="aller" data-v="seance-${s.id}"><b>${net(nomSeance(s, D.exos))}, ${quandCourt(s.date)}</b><small>Tes bananes t'attendent</small></button><button class="puce plein" data-a="validerOubliee" data-v="${s.id}">Valider</button></section>` : "";
+  const s = seancesDe(plusJours(aujourdhui(), -1)).find((x) => !x.validee);
+  return s ? `<section class="carte rappel"><button data-a="aller" data-v="seance-${s.id}"><b>${net(nomSeance(s, D.exos))}, hier</b><small>Tu l'as faite ?</small></button><button class="puce plein" data-a="validerOubliee" data-v="${s.id}">Oui, +${gainPrevu(s)} ${banane()}</button></section>` : "";
 }
 ACTIONS.validerOubliee = (b) => validerSeance(D.seances.get(b.dataset.v));
 
@@ -89,15 +89,12 @@ function poidsHtml() {
 }
 const majModules = () => { $("#poids").outerHTML = poidsHtml(); };
 
-/* Le bouton principal dit toujours la chose la plus utile maintenant */
+/* Un seul bouton : créer une séance. S'il en a prévu une aujourd'hui, elle passe devant. */
 function actionJour() {
-  const j = aujourdhui(), l = seancesDe(j), s = l.find((x) => enCours(x)) || l.find((x) => !x.validee), creer = `<button class="lien fort" data-a="preparer">${icone("plus")} Créer ou planifier une séance</button>`;
-  if (s && enCours(s)) return `<button class="grand" data-a="lancer" data-v="${s.id}">Continuer ma séance <small>${lignesFaites(s).length} sur ${s.exos.length}</small></button>${creer}`;
-  if (s) return `<button class="grand" data-a="lancer" data-v="${s.id}">Commencer ma séance ${net(nomSeance(s, D.exos))}</button>${creer}`;
-  if (l.length) return `<button class="grand doux" data-a="preparer" data-v="${plusJours(j, 1)}">Prévoir la prochaine</button>${creer}`;
-  return `<button class="grand" data-a="preparer" data-v="${j}">${toutesSeances().length ? "Commencer une séance" : "Commencer ma première séance"}</button>${toutesSeances().length ? creer : ""}`;
+  const s = seancesDe(aujourdhui()).find((x) => !x.validee);
+  return `<div class="actions-jour">${s ? `<button class="grand" data-a="aller" data-v="seance-${s.id}">${net(nomSeance(s, D.exos))}, c'est parti</button><button class="grand doux" data-a="preparer" aria-label="Créer une autre séance">${icone("plus")} Créer</button>`
+    : `<button class="grand" data-a="preparer">${icone("plus")} Créer une séance</button>`}</div>`;
 }
-ACTIONS.lancer = (b) => { const s = D.seances.get(b.dataset.v); ligneOuverte = s.exos.find((l) => !l.fait)?.k ?? null; aller("seance-" + s.id); };
 
 ACTIONS.lancerBanane = () => {
   if (calme.matches) return;
@@ -108,8 +105,8 @@ ACTIONS.lancerBanane = () => {
   v.animate([{ transform: "none" }, { transform: `translate(${x * .5}px,${y - 44}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${x}px,${y}px) rotate(360deg)` }], { duration: 650, easing: "ease-in-out" }).onfinish = () => { v.remove(); $("#compte")?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], 350); };
 };
 ACTIONS.mesBananes = () => {
-  const t = bananes(toutesSeances(), D.exos), g = gradeDe(t), n = toutesSeances().filter((s) => s.validee && estFaite(s)).length;
+  const t = bananes(toutesSeances(), D.exos), g = gradeDe(t);
   ouvrirFeuille(() => `${enteteFeuille(`${nombre(t)} banane${t >= 2 ? "s" : ""}`)}<p class="grade">${net(g.nom)}</p>
     ${g.suivant ? `<div class="jauge"><i style="width:${Math.round((t - g.seuil) / (g.suivant.seuil - g.seuil) * 100)}%"></i></div><p class="explique">Encore ${nombre(g.suivant.seuil - t)} avant de devenir « ${net(g.suivant.nom)} ».</p>` : `<p class="explique">Tu es tout en haut de l'arbre.</p>`}
-    <p class="explique">Une séance validée rapporte ${BANANES_SEANCE} bananes, et chaque record battu ${BANANES_RECORD} de plus.${n ? ` Tu en as validé ${n}.` : ""}</p>`, { titre: "Mes bananes" });
+    <p class="explique">Chaque exercice rapporte ${BANANES_EXO} bananes quand tu valides ta séance. Si tu soulèves plus lourd que jamais, c'est ${BANANES_RECORD} de plus.</p>`, { titre: "Mes bananes" });
 };

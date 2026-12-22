@@ -1,7 +1,7 @@
 /* Tous les calculs, sans rien toucher à l'écran ni au stockage.
    Une séance : { id, date: "AAAA-MM-JJ", cree, nom, type, validee, exos: [ligne] }
    Une ligne  : { k, exo, fait, series, reps, charge, lest, secondes, minutes } */
-const BANANES_SEANCE = 10;
+const BANANES_EXO = 2;
 const BANANES_RECORD = 5;
 const POIDS_SECONDAIRE = 0.25;
 
@@ -81,7 +81,7 @@ function relireRecords(seances, exos) {
 }
 
 const bananesDe = (s, battus) => s.validee && estFaite(s)
-  ? BANANES_SEANCE + BANANES_RECORD * battus.filter((r) => r.seance === s.id).length : 0;
+  ? BANANES_EXO * lignesFaites(s).length + BANANES_RECORD * battus.filter((r) => r.seance === s.id).length : 0;
 
 function bananes(seances, exos) {
   const { battus } = relireRecords(seances, exos);
@@ -153,16 +153,6 @@ function dernierTravail(seances, exos) {
   return r;
 }
 const joursEntre = (a, b) => Math.round((lireDate(b) - lireDate(a)) / 864e5);
-
-/* Une séance toute prête pour une catégorie : ce qu'il a fait la dernière fois, sinon des classiques */
-function exosPourGroupe(g, seances, exos) {
-  const bons = (ids) => [...new Set(ids)].filter((id) => exos.has(id) && !exos.get(id).masque);
-  for (const s of seances.filter(estFaite).sort(parOrdre).reverse()) {
-    const ids = bons(lignesFaites(s).map((l) => l.exo).filter((id) => MUSCLES[exos.get(id)?.principaux[0]]?.groupe === g));
-    if (ids.length >= (g === "cardio" ? 1 : 2)) return ids;
-  }
-  return bons(CLASSIQUES[g]);
-}
 
 /* La meilleure valeur de chaque séance pour un exercice, dans l'ordre des dates */
 const SUIVI = { charge: ["charge", "kg"], corps: ["reps", "répétitions"], temps: ["secondes", "s"], cardio: ["minutes", "min"] };

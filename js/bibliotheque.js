@@ -29,16 +29,8 @@ const MESURES = {
   cardio: { nom: "En minutes", exemple: "20 min", champs: ["minutes"] },
 };
 
-/* Ce que l'appli propose pour une catégorie tant qu'il n'a rien fait dedans */
-const CLASSIQUES = {
-  pecs: ["developpe-couche", "developpe-incline-halteres", "poulie-vis-a-vis", "dips"],
-  dos: ["tirage-vertical", "rowing-barre", "tirage-horizontal", "face-pull"],
-  epaules: ["developpe-epaules-halteres", "elevations-laterales", "oiseau", "shrugs"],
-  bras: ["curl-barre", "triceps-corde", "curl-marteau", "barre-au-front"],
-  jambes: ["squat", "presse", "leg-curl", "leg-extension", "mollets-debout"],
-  abdos: ["crunch-poulie", "releves-jambes", "gainage"],
-  cardio: ["tapis"],
-};
+/* Proposés en premier tant qu'il n'a pas encore ses habitudes */
+const CLASSIQUES = ["developpe-couche", "squat", "tractions", "tirage-vertical", "developpe-militaire", "curl-barre", "triceps-corde", "presse"];
 
 const BIBLIOTHEQUE = [
   // id, nom, mesure, muscles principaux, muscles secondaires

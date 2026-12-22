@@ -72,7 +72,7 @@ addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas
   await charger();
   if (window.APERCU && !D.seances.size && !reglage("essai", false)) { await regler1("essai", true); await remplirExemple(); }
   menage();
-  if (adresse()[0] === "creer" && !reglage("brouillon", null)) location.replace("#accueil");
+  if (reglage("brouillon", null)) effacer("reglages", "brouillon"); // reste d'une ancienne version
   dessiner();
   navigator.storage?.persist?.()?.catch?.(() => {});
   if ("serviceWorker" in navigator && !window.APERCU) {

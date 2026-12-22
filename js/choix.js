@@ -12,11 +12,12 @@ function habituels() {
 
 /* Rend la liste des exercices choisis, ou null si on referme sans rien ajouter.
    un : on en choisit un seul, et la liste se referme aussitôt. */
-function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des exercices" } = {}) {
+function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des exercices", bouton = "Ajouter" } = {}) {
   return new Promise((ok) => {
-    choix = { deja: new Set(deja), pris: [], groupe, q: "", un, ok, resultat: null };
+    choix = { deja: new Set(deja), pris: [], groupe, q: "", un, bouton, ok, resultat: null };
     const f = ouvrirFeuille(() => `${enteteFeuille(titre)}
       <div class="outils"><label class="recherche">${icone("chercher")}<input id="recherche-exo" type="search" data-s="chercher" placeholder="Chercher un exercice" autocomplete="off" aria-label="Chercher un exercice"></label>
+      <button class="creer-exo" data-a="creerExo">${icone("plus")} Créer</button>
       <div class="puces" role="group" aria-label="Muscles">${pucesGroupes(groupe)}</div></div>
       <div class="liste" id="liste-choix">${listeChoix()}</div>
       <div class="pied" id="pied-choix">${piedChoix()}</div>`, { pleine: true, titre });
@@ -38,7 +39,8 @@ function parGroupes(liste, rendre) {
 /* Favoris et habitudes d'abord, toute la liste ensuite */
 function sectionsExos(q, groupe, rendre) {
   const tout = !q && !groupe, fav = tout ? listeExos().filter((e) => e.favori) : [], hab = tout ? habituels().filter((e) => !e.favori) : [];
-  return (fav.length ? `<h3>Tes favoris</h3><ul>${fav.map(rendre).join("")}</ul>` : "") + (hab.length ? `<h3>Tes habitudes</h3><ul>${hab.map(rendre).join("")}</ul>` : "") + parGroupes(filtrerExos(q, groupe), rendre);
+  if (tout && !hab.length && !fav.length) hab.push(...CLASSIQUES.map((id) => D.exos.get(id)).filter((e) => e && !e.masque));
+  return (fav.length ? `<h3>Tes favoris</h3><ul>${fav.map(rendre).join("")}</ul>` : "") + (hab.length ? `<h3>${habituels().length ? "Tes habitudes" : "Les classiques"}</h3><ul>${hab.map(rendre).join("")}</ul>` : "") + parGroupes(filtrerExos(q, groupe), rendre);
 }
 const etoile = (e) => `<button class="etoile" data-a="favori" data-v="${net(e.id)}" aria-pressed="${!!e.favori}" aria-label="${net(e.nom)}, favori">${icone("etoile")}</button>`;
 ACTIONS.favori = (b) => {
@@ -57,7 +59,7 @@ function listeChoix() {
   return (sectionsExos(q, groupe, rendre) || `<p class="vide-texte">Aucun exercice ne porte ce nom.</p>`)
     + `<button class="ajouter" data-a="creerExo">${icone("plus")} ${q ? `Créer « ${net(q)} »` : "Créer un exercice"}</button>`;
 }
-const piedChoix = () => choix.pris.length ? `<button class="grand" data-a="finChoix">Ajouter ${pluriel(choix.pris.length, "exercice")}</button>` : "";
+const piedChoix = () => choix.pris.length ? `<button class="grand" data-a="finChoix">${choix.bouton} <small>${pluriel(choix.pris.length, "exercice")}</small></button>` : "";
 function majChoix() { $("#liste-choix").innerHTML = listeChoix(); $("#pied-choix").innerHTML = piedChoix(); }
 
 ACTIONS.filtrer = (b) => {
@@ -92,10 +94,10 @@ function ficheHtml() {
   return `${enteteFeuille(D.exos.has(e.id) ? "Modifier l'exercice" : "Nouvel exercice")}
     <div class="liste formulaire">
       <label class="champ"><b>Son nom</b><input id="nom-exo" class="texte" data-s="nomExo" maxlength="60" autocomplete="off" value="${net(e.nom)}" placeholder="Comme tu l'appelles, toi"></label>
-      <fieldset><legend>Muscle principal</legend><p>Un seul suffit, mais tu peux en mettre plusieurs.</p>${muscles("principaux")}</fieldset>
-      <details ${e.secondaires.length ? "open" : ""}><summary>Muscles secondaires, s'il y en a</summary>${muscles("secondaires")}</details>
-      <fieldset><legend>Comment tu le notes</legend><div class="mesures">${Object.entries(MESURES).map(([id, m]) => `<button class="mesure" data-a="mesure" data-v="${id}" aria-pressed="${e.mesure === id}"><b>${m.nom}</b><small>${m.exemple}</small></button>`).join("")}</div></fieldset>
-      <fieldset id="pas-exo" ${e.mesure === "charge" || e.mesure === "corps" ? "" : "hidden"}><legend>Les boutons + et − avancent de</legend><div class="puces libres">${[1, 2, 2.5, 5].map((p) => `<button class="puce" data-a="pasExo" data-v="${p}" aria-pressed="${(e.pas || 1) === p}">${nombre(p)} kg</button>`).join("")}</div></fieldset>
+      <fieldset><legend>Ce qu'il travaille surtout</legend>${muscles("principaux")}</fieldset>
+      <details ${e.secondaires.length ? "open" : ""}><summary>Ce qui aide un peu, si tu veux</summary>${muscles("secondaires")}</details>
+      <details ${e.mesure !== "charge" || e.pas ? "open" : ""}><summary>Comment tu le notes</summary><fieldset><legend class="cache">Comment tu le notes</legend><div class="mesures">${Object.entries(MESURES).map(([id, m]) => `<button class="mesure" data-a="mesure" data-v="${id}" aria-pressed="${e.mesure === id}"><b>${m.nom}</b><small>${m.exemple}</small></button>`).join("")}</div></fieldset>
+      <fieldset id="pas-exo" ${e.mesure === "charge" || e.mesure === "corps" ? "" : "hidden"}><legend>Les boutons + et − avancent de</legend><div class="puces libres">${[1, 2, 2.5, 5].map((p) => `<button class="puce" data-a="pasExo" data-v="${p}" aria-pressed="${(e.pas || 1) === p}">${nombre(p)} kg</button>`).join("")}</div></fieldset></details>
     </div>
     <div class="pied"><button class="grand" data-a="garderExo">Enregistrer</button></div>`;
 }

@@ -20,8 +20,9 @@ const exo = (id) => D.exos.get(id) || { id, nom: "Exercice supprimé", mesure: "
 const nomsMuscles = (ids) => ids.map((m) => MUSCLES[m]?.nom).filter(Boolean).join(", ");
 
 /* ACTIONS : chaque bouton porte data-a="nom", la fonction reçoit l'élément touché.
+   REGLABLES : un chiffre à boutons + et − qui n'appartient pas à une ligne de séance.
    ECRANS : chaque écran est une fonction qui rend du HTML, appelée d'après l'adresse (#seance-xyz). */
-const ACTIONS = {}, ECRANS = {}, SAISIES = {};
+const ACTIONS = {}, ECRANS = {}, SAISIES = {}, REGLABLES = {};
 let ecranActuel = null, pas = 0;
 
 const adresse = () => { const h = location.hash.slice(1) || "accueil"; const i = h.indexOf("-"); return i < 0 ? [h, null] : [h.slice(0, i), h.slice(i + 1)]; };

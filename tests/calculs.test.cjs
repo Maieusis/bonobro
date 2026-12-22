@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, CLASSIQUES, GROUPES, kilosDe, exosPourGroupe, dernierTravail, lectures, nomCourt, courbeDe }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -33,9 +33,10 @@ test("records : la première charge n'en est pas un, il faut dépasser", () => {
   const m = new Map(exos).set("developpe-couche", { ...exos.get("developpe-couche"), recordManuel: 80 });
   ok.equal(A.relireRecords(h, m).battus.length, 0);
 });
-test("bananes : seulement les séances validées", () => {
+test("bananes : deux par exercice d'une séance validée, cinq de plus par record", () => {
   const h = [s("2026-12-01", [dc(60)]), s("2026-12-03", [dc(65)]), s("2026-12-05", [dc(70)], { validee: false }), s("2026-12-07", [dc(70, { fait: false })])];
-  ok.equal(A.bananes(h, exos), 25);
+  ok.equal(A.bananes(h, exos), 9);
+  ok.equal(A.bananes([s("2026-12-01", [l("squat"), l("presse"), l("leg-curl")])], exos), 6);
   ok.equal(A.gradeDe(29).nom, "Nouveau venu"); ok.equal(A.gradeDe(30).nom, "Habitué"); ok.equal(A.gradeDe(99999).suivant, null);
 });
 test("muscles : 1 pour le principal, un quart pour les secondaires", () => {
@@ -54,15 +55,6 @@ test("dates : semaines, changement d'heure et d'année", () => {
   const h = ["2026-12-09", "2026-12-16"].map((d) => s(d, [dc(50)]));
   ok.equal(A.semainesDaffilee(h, "2026-12-22"), 2); ok.equal(A.semainesDaffilee(h, "2026-12-29"), 0);
 });
-test("les classiques de chaque catégorie existent et lui appartiennent", () => {
-  for (const g of A.GROUPES) { ok.ok(A.CLASSIQUES[g.id].length); for (const id of A.CLASSIQUES[g.id]) ok.ok(exos.has(id), id); }
-});
-test("une catégorie propose sa dernière séance, sinon les classiques", () => {
-  ok.deepEqual(A.exosPourGroupe("pecs", [], exos), A.CLASSIQUES.pecs);
-  const h = [s("2026-12-01", [l("pec-deck"), l("pompes"), l("squat")]), s("2026-12-05", [l("squat"), l("presse", { fait: false })])];
-  ok.deepEqual(A.exosPourGroupe("pecs", h, exos), ["pec-deck", "pompes"]);
-  ok.deepEqual(A.exosPourGroupe("jambes", h, exos), A.CLASSIQUES.jambes);
-});
 test("kilos soulevés : seulement ce qui est fait et noté", () => {
   ok.equal(A.kilosDe(s("2026-12-01", [dc(60), dc(70, { fait: false }), l("dips", { series: 3, reps: 10 }), l("squat")])), 2400);
 });
@@ -79,6 +71,11 @@ test("les lectures constatent sans reproche, et rien ne sort sans données", () 
 test("nom court pour les petites cases", () => {
   ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60), l("curl-barre")]), exos), ["Pecs", "Bras"]);
   ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60)], { nom: "Push" }), exos), ["Push"]);
+});
+test("le corps montre tous les muscles, sauf le cœur", () => {
+  const C = new Function(lis("corps.js") + ";return { CORPS, ORDRE_CORPS }")(), vus = new Set([...Object.keys(C.CORPS.face.pieces), ...Object.keys(C.CORPS.dos.pieces)]);
+  for (const m of Object.keys(A.MUSCLES)) if (m !== "coeur") ok.ok(vus.has(m), m);
+  for (const v of ["face", "dos"]) for (const m of Object.keys(C.CORPS[v].pieces)) ok.ok(fs.existsSync(path.join(__dirname, `../images/corps/${v}-${m}.webp`)), m);
 });
 test("tous les fichiers de la page sont gardés pour le hors ligne", () => {
   const racine = path.join(__dirname, ".."), sw = fs.readFileSync(racine + "/sw.js", "utf8"), html = fs.readFileSync(racine + "/index.html", "utf8");

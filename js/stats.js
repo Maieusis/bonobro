@@ -1,71 +1,99 @@
-/* Les stats : d'abord le bilan de la période, ensuite la régularité, les muscles, puis la progression. */
-let periode = "mois", groupeOuvert = null, pointVu = null, tousExos = false;
-const PERIODES = { mois: "Mois", trimestre: "3 mois", annee: "Année", tout: "Tout" };
+/* Les stats : son corps d'abord, avec les muscles qui chauffent, puis ses bananes, ses chiffres et ses progrès. */
+let periode = "mois", muscleVu = null, barreVue = null, pointVu = null, tousMuscles = false;
+const PERIODES = { semaine: "Semaine", mois: "Mois", 3: "3 mois", 6: "6 mois", 12: "1 an", tout: "Tout" };
+const JOURS_PERIODE = { semaine: 7, mois: 30, 3: 91, 6: 182, 12: 365 };
 /* Début de la période, et début de la période d'avant pour comparer ce qui est comparable */
-function bornes(p) {
-  const j = aujourdhui(), n = { mois: 30, trimestre: 91, annee: 365 }[p];
-  return n ? [plusJours(j, -n + 1), plusJours(j, -2 * n + 1)] : ["0000-00-00", null];
-}
+function bornes(p) { const j = aujourdhui(), n = JOURS_PERIODE[p]; return n ? [plusJours(j, 1 - n), plusJours(j, 1 - 2 * n)] : ["0000-00-00", null]; }
 const faitesTriees = () => toutesSeances().filter(estFaite).sort(parOrdre);
+const seancesPeriode = () => faitesTriees().filter((s) => s.date >= bornes(periode)[0]);
 
 ECRANS.stats = () => {
   const faites = faitesTriees();
-  if (!faites.length) return `<section class="vide-page">${vivant("orang")}<h1>Rien à lire pour l'instant</h1><p>Après ta première séance, je te montrerai ici ta régularité, les muscles que tu travailles et tes progrès.</p><button class="grand" data-a="preparer" data-v="${aujourdhui()}">Commencer ma première séance</button></section>`;
-  const [debut, avant] = bornes(periode), dans = faites.filter((s) => s.date >= debut), prec = avant ? faites.filter((s) => s.date >= avant && s.date < debut) : [];
-  const { meilleurs, battus } = relireRecords(toutesSeances(), D.exos), compter = (l) => new Set(l.map((s) => s.id)), ids = compter(dans), idsP = compter(prec);
-  const kg = (l) => l.reduce((t, s) => t + kilosDe(s), 0), k = kg(dans), kP = kg(prec), rec = battus.filter((r) => ids.has(r.seance)).length, recP = battus.filter((r) => idsP.has(r.seance)).length;
-  const comparable = avant && faites[0].date <= avant;
-  const ecart = (x, y, fmt = nombre) => !comparable ? "" : x > y ? `+${fmt(x - y)}` : x < y ? `${fmt(y)} avant` : "comme avant"; // jamais de reproche
-  const t = (x) => x < 1000 ? `${nombre(Math.round(x))} kg` : `${nombre(Math.round(x / 100) / 10)} t`;
-  return `<div class="bascule" role="group" aria-label="Période">${Object.entries(PERIODES).map(([id, nom]) => `<button data-a="periode" data-v="${id}" aria-pressed="${id === periode}">${nom}</button>`).join("")}</div>
-    <section class="bilan-periode"><p>${{ mois: "Ces 30 derniers jours", trimestre: "Ces 3 derniers mois", annee: "Ces 12 derniers mois", tout: `Depuis le ${dateCourte(faites[0].date)}` }[periode]}</p>
-      <h1>${pluriel(dans.length, "séance")}</h1>${comparable ? `<small>${dans.length > prec.length ? `${dans.length - prec.length} de plus que sur la période d'avant` : `${prec.length} sur la période d'avant`}</small>` : ""}</section>
-    <dl class="trio">${k ? `<div><dt>Soulevé</dt><dd>${t(k)}</dd><small>${ecart(k, kP, t)}</small></div>` : ""}<div><dt>Records</dt><dd>${rec}</dd><small>${ecart(rec, recP)}</small></div><div><dt>À la suite</dt><dd>${semainesDaffilee(faites, aujourdhui())}</dd><small>semaines</small></div></dl>
-    <section class="carte"><h2>Ta régularité</h2>${regularite(faites)}</section>
-    <section class="carte" id="muscles">${sectionMuscles(dans)}</section>
-    ${sectionProgres(dans)}
+  if (!faites.length) return `<section class="vide-page">${corpsHtml({})}<h1>Ton corps, au repos</h1><p>Après ta première séance, les muscles que tu as travaillés s'allumeront ici.</p><button class="grand" data-a="preparer">Créer ma première séance</button></section>`;
+  const dans = seancesPeriode(), { meilleurs, battus } = relireRecords(toutesSeances(), D.exos);
+  if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
+  return `${bascule(PERIODES, periode, "periode", "Période")}
+    <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
+    ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">Pas de séance sur cette période.</p>`}
     ${sectionRecords(meilleurs)}`;
 };
-ACTIONS.periode = (b) => { periode = b.dataset.v; const y = scrollY; dessiner(); scrollTo(0, y); };
+/* Le corps reste en place et change de couleur, le reste est redessiné autour */
+ACTIONS.periode = (b) => {
+  const corps = $(".grand-corps"), y = scrollY;
+  periode = b.dataset.v; muscleVu = barreVue = null; tousMuscles = false;
+  dessiner(); scrollTo(0, y);
+  if (corps) { $(".grand-corps").replaceWith(corps); corps.getBoundingClientRect(); chauffer(corps, repartition(seancesPeriode(), D.exos).muscles); }
+};
 
-/* Quinze semaines, un carré par jour : on voit son rythme sans lire un seul chiffre */
-function regularite(faites) {
-  const j = aujourdhui(), l0 = plusJours(lundiDe(j), -7 * 14), jours = new Map();
-  for (const s of faites) jours.set(s.date, s);
-  const n = faites.filter((s) => s.date >= l0).length, premiere = faites[0].date > l0 ? Math.max(1, Math.ceil((joursEntre(lundiDe(faites[0].date), j) + 1) / 7)) : 15;
-  let mois = "", c = "";
-  for (let w = 0; w < 15; w++) {
-    const lundi = plusJours(l0, 7 * w), dim = plusJours(lundi, 6), deb = +dim.slice(8) <= 7;
-    mois += `<span>${deb ? lireDate(dim).toLocaleDateString("fr-FR", { month: "short" }).replace(".", "") : ""}</span>`;
-    for (let d = 0; d < 7; d++) { const x = plusJours(lundi, d), s = jours.get(x); c += x > j ? "<i class='futur'></i>" : s ? `<button data-a="voirJour" data-v="${x}" aria-label="${dateLongue(x)}, ${net(nomSeance(s, D.exos))}"></button>` : "<i></i>"; }
+const pourcent = (v, total) => { const p = v / total * 100; return p < 1 ? "moins de 1 %" : `${Math.round(p)} %`; };
+function detailCorps(dans) {
+  const { muscles } = repartition(dans, D.exos), l = topMuscles(muscles), total = l.reduce((t, [, v]) => t + v, 0);
+  if (!l.length) return "";
+  if (muscleVu) {
+    const n = {}, fois = dans.filter((s) => lignesFaites(s).some((x) => [...exo(x.exo).principaux, ...exo(x.exo).secondaires].includes(muscleVu)));
+    for (const s of dans) for (const x of lignesFaites(s)) { const e = exo(x.exo), p = e.principaux.includes(muscleVu) ? 1 : e.secondaires.includes(muscleVu) ? POIDS_SECONDAIRE : 0; if (p) n[x.exo] = (n[x.exo] || 0) + p; }
+    const tops = Object.keys(n).sort((a, b) => n[b] - n[a]).slice(0, 4);
+    return `<div class="muscle-vu"><button class="rond" data-a="muscleVu" data-v="" aria-label="Revenir à tous les muscles">${icone("fermer")}</button><p><b>${pourcent(muscles[muscleVu], total)}</b><span>${MUSCLES[muscleVu].nom}<small>Dernière fois ${quandCourt(fois.at(-1).date)}</small></span></p>
+      <ul>${tops.map((id) => `<li><button data-a="aller" data-v="exo-${net(id)}">${net(exo(id).nom)}${icone("suivant")}</button></li>`).join("")}</ul></div>`;
   }
-  return `<p class="explique">${nombre(Math.round(n / premiere * 10) / 10)} séances par semaine en moyenne${premiere < 15 ? "" : ", sur 15 semaines"}.</p><div class="chaleur"><div class="lm" aria-hidden="true">${"LMMJVSD".split("").map((x) => `<span>${x}</span>`).join("")}</div><div class="mois-ch" aria-hidden="true">${mois}</div><div class="carres">${c}</div></div>`;
+  const vus = tousMuscles ? l : l.slice(0, 5);
+  return `<ul class="tops">${vus.map(([m, v]) => `<li><button data-a="muscleVu" data-v="${m}"><span>${MUSCLES[m].nom}</span><i><u style="width:${v / l[0][1] * 100}%;opacity:${(.4 + .6 * v / l[0][1]).toFixed(2)}"></u></i><b>${pourcent(v, total)}</b></button></li>`).join("")}</ul>
+    ${l.length > 5 && !tousMuscles ? `<button class="lien" data-a="tousMuscles">Voir les ${l.length} muscles travaillés</button>` : ""}`;
 }
-ACTIONS.voirJour = (b) => { jourChoisi = b.dataset.v; moisVu = jourChoisi.slice(0, 7); vueCal = "mois"; aller("calendrier"); };
+function montrerMuscle(m) {
+  const dans = seancesPeriode(), { muscles } = repartition(dans, D.exos);
+  if (m && !muscles[m]) return dire(`${MUSCLES[m].nom} : au repos sur cette période.`);
+  muscleVu = m && m !== muscleVu ? m : null;
+  chauffer($(".grand-corps"), muscles, muscleVu);
+  $("#detail-corps").innerHTML = detailCorps(dans);
+}
+ACTIONS.muscleVu = (b) => montrerMuscle(b.dataset.v);
+ACTIONS.tousMuscles = () => { tousMuscles = true; $("#detail-corps").innerHTML = detailCorps(seancesPeriode()); };
+document.addEventListener("click", (e) => { const v = e.target.closest?.(".grand-corps .vue-corps"); if (v) montrerMuscle(muscleTouche(v, e.clientX, e.clientY)); });
 
-function sectionMuscles(dans) {
-  const { groupes, muscles } = repartition(dans, D.exos), max = Math.max(...Object.values(groupes), 0), t = dernierTravail(toutesSeances(), D.exos), j = aujourdhui();
-  const nb = (x) => `${nombre(Math.round(x * 10) / 10)}`;
-  const rangs = GROUPES.filter((g) => groupes[g.id] || t[g.id]).sort((a, b) => (groupes[b.id] || 0) - (groupes[a.id] || 0)).map((g) => {
-    const v = groupes[g.id] || 0, details = Object.entries(g.muscles).filter(([id]) => muscles[id]).sort((a, b) => muscles[b[0]] - muscles[a[0]]), ouvert = groupeOuvert === g.id, m = Math.max(...details.map(([id]) => muscles[id]), 1);
-    return `<li><button class="barre" data-a="groupe" data-v="${g.id}" aria-expanded="${ouvert}"><span>${g.nom}<small>${t[g.id] ? quandCourt(t[g.id].date) : ""}</small></span><b>${nb(v)}</b><i><u style="width:${max ? v / max * 100 : 0}%"></u></i></button>
-      ${ouvert && details.length ? `<ul class="fins">${details.map(([id, nom]) => `<li class="barre"><span>${nom}</span><b>${nb(muscles[id])}</b><i><u style="width:${muscles[id] / m * 100}%"></u></i></li>`).join("")}</ul>` : ""}</li>`;
-  }).join("");
-  return `<h2>Tes muscles</h2><p class="explique">En nombre d'exercices. Un muscle qui aide compte pour un quart.</p>${dans.length ? `<ul class="barres">${rangs}</ul>` : `<p class="vide-texte">Pas de séance sur cette période.</p>`}`;
+/* Ses bananes au fil du temps : par jour, par semaine ou par mois selon la période */
+function tranches(dans) {
+  const j = aujourdhui(), r = [];
+  if (periode === "semaine") for (let i = 6; i >= 0; i--) { const d = plusJours(j, -i); r.push({ de: d, a: d, nom: "DLMMJVS"[lireDate(d).getDay()], long: quand(d) }); }
+  else if (periode === "mois" || periode === "3") { const n = periode === "mois" ? 5 : 13; for (let i = n - 1; i >= 0; i--) { const d = plusJours(lundiDe(j), -7 * i); r.push({ de: d, a: plusJours(d, 6), nom: n < 6 || i % 3 === 0 ? jourMois(d) : "", long: i ? `Semaine du ${jourMois(d)}` : "Cette semaine" }); } }
+  else {
+    const m0 = j.slice(0, 7), p = dans[0].date, n = periode === "tout" ? (+j.slice(0, 4) - +p.slice(0, 4)) * 12 + +j.slice(5, 7) - +p.slice(5, 7) + 1 : +periode;
+    if (n > 24) for (let a = +p.slice(0, 4); a <= +j.slice(0, 4); a++) r.push({ de: `${a}-01-01`, a: `${a}-12-31`, nom: String(a), long: String(a) });
+    else for (let i = Math.max(n, 6) - 1; i >= 0; i--) { const m = moisPlus(m0, -i); r.push({ de: m + "-01", a: m + "-31", nom: nomMois(m)[0].toUpperCase(), long: majuscule(nomMois(m, { year: "numeric" })) }); }
+  }
+  return r;
 }
-ACTIONS.groupe = (b) => { groupeOuvert = groupeOuvert === b.dataset.v ? null : b.dataset.v; $("#muscles").innerHTML = sectionMuscles(faitesTriees().filter((s) => s.date >= bornes(periode)[0])); $(`[data-a=groupe][data-v=${b.dataset.v}]`).focus({ preventScroll: true }); };
+function sectionBananes(dans, battus) {
+  const l = tranches(dans).map((t) => { const s = dans.filter((x) => x.date >= t.de && x.date <= t.a); return { ...t, s, v: s.reduce((n, x) => n + bananesDe(x, battus), 0) }; }), max = Math.max(...l.map((t) => t.v), 1), total = dans.reduce((n, x) => n + bananesDe(x, battus), 0);
+  const i = barreVue ?? l.findLastIndex((t) => t.v), t = l[i], ex = t?.s.reduce((n, s) => n + lignesFaites(s).length, 0);
+  return `<h2>Tes bananes</h2><p class="total-bananes">${nombre(total)} ${banane()}</p>
+    <div class="colonnes" style="--n:${l.length}">${l.map((x, k) => `<button data-a="barre" data-v="${k}" aria-pressed="${k === i}" aria-label="${x.long}, ${pluriel(x.v, "banane")}"><i style="height:${x.v ? Math.max(x.v / max * 100, 5) : 0}%"></i><small>${x.nom}</small></button>`).join("")}</div>
+    ${t ? `<p class="lecture-barre"><b>${t.long}</b> ${t.v ? `${pluriel(t.v, "banane")}, ${pluriel(t.s.length, "séance")}, ${pluriel(ex, "exercice")}` : "Repos"}</p>` : ""}`;
+}
+ACTIONS.barre = (b) => { barreVue = +b.dataset.v; $("#bananes-stats").innerHTML = sectionBananes(seancesPeriode(), relireRecords(toutesSeances(), D.exos).battus); $(`[data-a=barre][data-v="${barreVue}"]`).focus({ preventScroll: true }); };
+
+/* Quatre chiffres. On ne compare à la période d'avant que quand c'est mieux : jamais de reproche. */
+function tuiles(dans, faites, battus) {
+  const [debut, avant] = bornes(periode), prec = avant && faites[0].date <= avant ? faites.filter((s) => s.date >= avant && s.date < debut) : null;
+  const kilos = (l) => l.reduce((t, s) => t + kilosDe(s), 0), records = (l) => { const ids = new Set(l.map((s) => s.id)); return battus.filter((r) => ids.has(r.seance)).length; };
+  const mieux = (f, dire = nombre) => prec && f(dans) > f(prec) ? `<em>+${dire(f(dans) - f(prec))}</em>` : "", kg = kilos(dans), g = Math.round(kg / 180), suite = semainesDaffilee(faites, aujourdhui());
+  return `<div class="tuiles">
+    ${kg ? `<div class="tuile longue-tuile"><i class="petit-gorille"></i><p>Soulevé</p><b>${poidsCourt(kg)}</b>${mieux(kilos, poidsCourt)}<small>${g ? `Le poids de ${pluriel(g, "gorille")}` : ""}</small></div>` : ""}
+    <div class="tuile"><p>Séances</p><b>${dans.length}</b>${mieux((l) => l.length)}</div><div class="tuile"><p>Records</p><b>${records(dans)}</b>${mieux(records)}</div><div class="tuile"><p>D'affilée</p><b>${suite}</b><small>${suite > 1 ? "semaines" : "semaine"}</small></div></div>`;
+}
 
 /* Ses exercices, du plus pratiqué au moins pratiqué, avec leur évolution sur la période */
 function sectionProgres(dans) {
   const n = {};
   for (const s of dans) for (const id of new Set(lignesFaites(s).map((l) => l.exo))) n[id] = (n[id] || 0) + 1;
-  const l = Object.keys(n).map((id) => ({ e: exo(id), pts: courbeDe(id, dans, D.exos) })).filter((x) => x.pts.length > 1).sort((a, b) => n[b.e.id] - n[a.e.id]);
-  if (!l.length) return `<section class="carte"><h2>Ta progression</h2><p class="explique">Elle apparaîtra ici dès que tu auras fait deux fois le même exercice en notant tes chiffres.</p></section>`;
-  const vus = tousExos ? l : l.slice(0, 6);
-  return `<section class="carte"><h2>Ta progression</h2><ul class="progres">${vus.map(({ e, pts }) => { const d = pts.at(-1).y - pts[0].y, u = SUIVI[e.mesure][1].replace("répétitions", "rép."); return `<li><button data-a="aller" data-v="exo-${net(e.id)}"><span><b>${net(e.nom)}</b><small>${nombre(pts.at(-1).y)} ${u}</small></span>${miniLigne(pts.map((p) => p.y))}<em class="${d > 0 ? "plus" : ""}">${d > 0 ? "+" : d < 0 ? "−" : ""}${d ? nombre(Math.abs(d)) : "="}</em></button></li>`; }).join("")}</ul>
-    ${l.length > 6 && !tousExos ? `<button class="lien" data-a="tousExos">Voir les ${l.length} exercices</button>` : ""}</section>`;
+  const l = Object.keys(n).map((id) => ({ e: exo(id), pts: courbeDe(id, dans, D.exos) })).filter((x) => x.pts.length > 1).sort((a, b) => n[b.e.id] - n[a.e.id]).slice(0, 12);
+  if (!l.length) return "";
+  return `<h2 class="sous-titre">Tes progrès</h2><div class="carrousel">${l.map(({ e, pts }) => { const d = Math.round((pts.at(-1).y - pts[0].y) * 100) / 100, u = SUIVI[e.mesure][1].replace("répétitions", "rép."); return `<button data-a="aller" data-v="exo-${net(e.id)}"><span>${net(e.nom)}</span><p><b>${nombre(pts.at(-1).y)}</b> ${u}${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</p>${aire(pts.map((p) => p.y))}</button>`; }).join("")}</div>`;
 }
-ACTIONS.tousExos = () => { tousExos = true; dessiner(); };
+function aire(v) {
+  const L = 168, H = 62, a = Math.min(...v), b = Math.max(...v), p = v.map((y, i) => `${(i * (L - 10) / (v.length - 1)).toFixed(1)},${(H - 14 - (y - a) / (b - a || 1) * (H - 24)).toFixed(1)}`);
+  return `<svg class="aire" viewBox="0 0 ${L} ${H}" aria-hidden="true"><path class="fond-aire" d="M0,${H}L${p.join("L")}L${L - 10},${H}z"/><path d="M${p.join("L")}"/><circle cx="${L - 10}" cy="${p.at(-1).split(",")[1]}" r="4.5"/></svg>`;
+}
 
 /* La grande courbe d'un exercice */
 function sectionCourbe(pts, unite) {
