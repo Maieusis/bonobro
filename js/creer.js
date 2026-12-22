@@ -25,7 +25,8 @@ function recentes(max = 3) {
   return r;
 }
 const modeles = () => [...mesTypes(), ...recentes()];
-const carteModele = (m, i) => `<li><button data-a="prendreModele" data-v="${i}"><b>${net(m.titre)}</b><small>${m.quand ? quandCourt(m.quand) : ""}</small><span>${net(m.exos.map((x) => exo(x).nom).join(", "))}</span></button></li>`;
+const carteModele = (m, i) => `<li><button data-a="prendreModele" data-v="${i}">${vignetteHtml(musclesDe(m.exos))}<span><b>${net(m.titre)}</b><small>${pluriel(m.exos.length, "exercice")}${m.quand ? ` · ${quandCourt(m.quand)}` : ""}</small></span>${icone("suivant")}</button></li>`;
+const rangModele = (m, i) => `<li><button data-a="prendreModele" data-v="${i}">${vignetteHtml(musclesDe(m.exos), true)}<b>${net(m.titre)}</b><small>${quandCourt(m.quand)}</small></button></li>`;
 
 ECRANS.creer = () => {
   creation ??= { date: aujourdhui(), modele: null, repete: false };
@@ -37,8 +38,9 @@ ECRANS.creer = () => {
     ${date > j ? `<label class="inter toutes-semaines"><span><b>Tous les ${jour}s</b></span><input type="checkbox" role="switch" data-s="repeter" ${repete ? "checked" : ""}></label>` : ""}
     ${modele ? `<ul class="apercu">${modele.exos.map((x) => `<li>${net(exo(x).nom)}</li>`).join("")}</ul><div class="pied"><button class="grand" data-a="confirmerModele">${date > j ? `Prévoir pour ${quand(date).toLowerCase()}` : "C'est parti"}</button></div>` : `
     ${types.length ? `<h2 class="sous-titre">Mes séances</h2><ul class="departs">${types.map(carteModele).join("")}</ul>` : ""}
-    <button class="choisir" data-a="choisirSeance"><i>${icone("plus")}</i><span><b>${types.length ? "Une autre séance" : "Choisir mes exercices"}</b><small>${types.length ? "Je choisis mes exercices" : "Touche ceux que tu fais, c'est tout"}</small></span></button>
-    ${rec.length ? `<h2 class="sous-titre">Refaire une séance récente</h2><ul class="departs">${rec.map((m, i) => carteModele(m, i + types.length)).join("")}</ul>` : ""}`}`;
+    ${types.length || rec.length ? "" : `<section class="vide-page">${vivant("chimp")}<h2>On fait quoi ?</h2><p>Touche les exercices que tu fais. C'est tout.</p></section>`}
+    ${rec.length ? `<h2 class="sous-titre second">Refaire une séance récente</h2><ul class="bloc-liste">${rec.map((m, i) => rangModele(m, i + types.length)).join("")}</ul>` : ""}
+    <div class="pied"><button class="grand choisir" data-a="choisirSeance">${icone("plus")} Choisir mes exercices</button></div>`}`;
 };
 ACTIONS.jourCreer = (b) => { creation.date = b.dataset.v; if (creation.date <= aujourdhui()) creation.repete = false; dessiner(); };
 SAISIES.dateCreer = (i) => { if (i.value) { creation.date = i.value; if (creation.date <= aujourdhui()) creation.repete = false; dessiner(); } };

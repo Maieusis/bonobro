@@ -44,7 +44,7 @@ function chiffresLigne(v, mesure) {
 function ligneHtml(l, s) {
   const e = exo(l.exo), v = valeurs(l, toutesSeances()), ouverte = ligneOuverte === l.k, [gros, sous] = chiffresLigne(v, e.mesure);
   return `<li class="ligne ${ouverte ? "ouverte" : ""}" data-k="${l.k}">
-    <button class="rang" data-a="deplier" aria-expanded="${ouverte}"><span class="corps"><b>${net(e.nom)}</b><span class="perf">${sous || net(nomsMuscles(e.principaux))}</span></span><strong class="poids-ligne">${gros || (e.mesure === "corps" ? "" : `<i>${e.mesure === "charge" ? "kg" : "durée"}</i>`)}</strong></button>
+    <button class="rang" data-a="deplier" aria-expanded="${ouverte}">${vignetteHtml(musclesDe([l.exo]), true)}<span class="corps"><b>${net(e.nom)}</b><span class="perf">${sous || net(nomsMuscles(e.principaux))}</span></span><strong class="poids-ligne">${gros || (e.mesure === "corps" ? "" : `<i>${e.mesure === "charge" ? "kg" : "durée"}</i>`)}</strong></button>
     ${ouverte ? detailLigne(l, e, v, s) : ""}</li>`;
 }
 const recordAilleurs = (s, id) => relireRecords(toutesSeances().filter((x) => x.id !== s.id), D.exos).meilleurs[id];

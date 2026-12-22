@@ -25,12 +25,12 @@ function vueLongue() {
   const mois = Array.from({ length: combien }, (_, i) => moisPlus(fin, i - combien + 1)), total = mois.reduce((t, m) => t + (n[m] || 0), 0);
   const un = (m) => {
     let c = "";
-    for (let d = lundiDe(m + "-01"); d.slice(0, 7) <= m; d = plusJours(d, 1)) c += d.slice(0, 7) < m ? "<i class='hors'></i>" : `<i class="${etats.get(d) || ""} ${d === aujourdhui() ? "auj" : ""}"></i>`;
+    for (let d = lundiDe(m + "-01"); d.slice(0, 7) <= m; d = plusJours(d, 1)) c += d.slice(0, 7) < m ? "<i class='hors'></i>" : `<i class="${etats.get(d) || ""} ${d === aujourdhui() ? "auj" : ""}">${+d.slice(8)}</i>`;
     return `<button class="petit-mois" data-a="ouvrirMois" data-v="${m}" aria-label="${nomMois(m, { year: "numeric" })}, ${pluriel(n[m] || 0, "séance")}"><span><b>${majuscule(nomMois(m))}</b><em>${n[m] || ""}</em></span><span class="points-mois" aria-hidden="true">${c}</span></button>`;
   };
   const annees = [...new Set(mois.map((m) => m.slice(0, 4)))], titre = tout ? "Depuis le début" : annees.length > 1 ? `${majuscule(nomMois(mois[0]))} ${annees[0]} à ${nomMois(fin)} ${annees[1]}` : `${majuscule(nomMois(mois[0]))} à ${nomMois(fin)} ${annees[0]}`;
   return `${tout ? `<header class="nav-cal seul"><div><h1>${titre}</h1><p>${pluriel(total, "séance")}</p></div></header>` : navCal("moisLong", titre, pluriel(total, "séance"))}
-    ${(tout ? annees.reverse() : [null]).map((a) => `${a ? `<h2 class="sous-titre">${a}</h2>` : ""}<div class="longue ${tout || combien > 6 ? "serre" : combien <= 3 ? "large" : ""}">${mois.filter((m) => !a || m.startsWith(a)).map(un).join("")}</div>`).join("")}`;
+    ${(tout ? annees.reverse() : [null]).map((a) => `${a ? `<h2 class="sous-titre">${a}</h2>` : ""}<div class="longue ${combien <= 3 && !tout ? "large" : ""}">${mois.filter((m) => !a || m.startsWith(a)).map(un).join("")}</div>`).join("")}`;
 }
 ACTIONS.moisLong = (b) => { moisVu = moisPlus(moisVu, b.dataset.v * vueCal); dessiner(); };
 ACTIONS.ouvrirMois = (b) => { moisVu = b.dataset.v; jourChoisi = moisVu === aujourdhui().slice(0, 7) ? aujourdhui() : moisVu + "-01"; vueCal = "mois"; dessiner(); scrollTo(0, 0); };
@@ -58,7 +58,7 @@ function carteSeance(s, porte = false) {
   const e = etatSeance(s), faite = e === "fait", { battus } = relireRecords(toutesSeances(), D.exos), kg = faite && kilosDe(s);
   const texte = faite ? [pluriel(lignesFaites(s).length, "exercice"), kg && poidsCourt(kg)].filter(Boolean).join(", ") : s.exos.map((l) => exo(l.exo).nom).join(", ");
   const travail = repartition([{ ...s, exos: s.exos.map((l) => ({ ...l, fait: true })) }], D.exos).muscles;
-  return `<article class="seance ${e}" ${porte && !faite ? `data-porte="${s.id}"` : ""}><button data-a="aller" data-v="seance-${s.id}">${corpsHtml(travail)}<span><b>${net(nomSeance(s, D.exos))}</b><small>${net(texte)}</small></span>${faite ? `<em>+${bananesDe(s, battus)}${banane()}</em>` : ""}</button>
+  return `<article class="seance ${e}" ${porte && !faite ? `data-porte="${s.id}"` : ""}><button data-a="aller" data-v="seance-${s.id}">${vignetteHtml(travail)}<span><b>${net(nomSeance(s, D.exos))}</b><small>${net(texte)}</small></span>${faite ? `<em>+${bananesDe(s, battus)}${banane()}</em>` : ""}</button>
     ${e === "rate" ? `<button class="puce plein" data-a="avancer" data-v="${s.id}">Aujourd'hui</button>` : ""}</article>`;
 }
 ACTIONS.jour = (b) => { jourChoisi = b.dataset.v; dessiner(); $(`[data-a=jour][data-v="${jourChoisi}"]`)?.focus({ preventScroll: true }); };

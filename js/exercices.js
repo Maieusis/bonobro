@@ -6,7 +6,7 @@ ECRANS.exercices = () => `<div class="bascule" role="group" aria-label="Affichag
   <div class="puces" role="group" aria-label="Muscles">${pucesGroupes(filtreEcran.groupe)}</div></div>
   <div id="liste-ecran">${listeEcran()}</div>`);
 
-const listeEcran = () => (sectionsExos(filtreEcran.q, filtreEcran.groupe, (e) => `<li class="rang-exo"><button class="choix" data-a="aller" data-v="exo-${net(e.id)}"><span><b>${net(e.nom)}</b><small>${net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`)
+const listeEcran = () => (sectionsExos(filtreEcran.q, filtreEcran.groupe, (e) => `<li class="rang-exo"><button class="choix" data-a="aller" data-v="exo-${net(e.id)}">${vignetteHtml(musclesDe([e.id]), true)}<span><b>${net(e.nom)}</b><small>${net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`)
     || `<p class="vide-texte">${filtreEcran.groupe === "favoris" ? "Touche l'étoile d'un exercice pour le retrouver ici." : "Aucun exercice ne porte ce nom."}</p>`)
   + `<button class="ajouter" data-a="creerExoEcran">${icone("plus")} ${filtreEcran.q ? `Créer « ${net(filtreEcran.q)} »` : "Créer un exercice"}</button>`;
 const majListeEcran = () => { $("#liste-ecran").innerHTML = listeEcran(); };
@@ -52,7 +52,7 @@ ACTIONS.supprimerExo = () => {
 /* Ses séances enregistrées : « Push », « Haut du corps »... */
 const listeTypes = () => {
   const types = [...D.types.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-  return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}"><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · faite ${quandCourt(d.date)}` : ""}</small><span>${net(t.exos.map((x) => exo(x).nom).join(", "))}</span></button></li>`; }).join("")}</ul>`
+  return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}">${vignetteHtml(musclesDe(t.exos))}<span><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · ${quandCourt(d.date)}` : ""}</small></span>${icone("suivant")}</button></li>`; }).join("")}</ul>`
     : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Garde ici celles que tu refais souvent, comme « Push » ou « Haut du corps ». Tu les relanceras en un geste.</p></section>`}
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };

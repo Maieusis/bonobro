@@ -54,7 +54,7 @@ function listeChoix() {
   const { q, groupe } = choix;
   const rendre = (e) => {
     const i = choix.pris.indexOf(e.id), deja = choix.deja.has(e.id);
-    return `<li class="rang-exo"><button class="choix" data-a="prendre" data-v="${net(e.id)}" ${deja ? "disabled" : ""} aria-pressed="${i >= 0}"><em>${deja ? icone("coche") : i >= 0 ? i + 1 : icone(choix.un ? "echanger" : "plus")}</em><span><b>${net(e.nom)}</b><small>${deja ? "Déjà dans ta séance" : net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`;
+    return `<li class="rang-exo"><button class="choix" data-a="prendre" data-v="${net(e.id)}" ${deja ? "disabled" : ""} aria-pressed="${i >= 0}">${vignetteHtml(musclesDe([e.id]), true)}<em>${deja ? icone("coche") : i >= 0 ? i + 1 : icone(choix.un ? "echanger" : "plus")}</em><span><b>${net(e.nom)}</b><small>${deja ? "Déjà dans ta séance" : net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`;
   };
   return (sectionsExos(q, groupe, rendre) || `<p class="vide-texte">Aucun exercice ne porte ce nom.</p>`)
     + `<button class="ajouter" data-a="creerExo">${icone("plus")} ${q ? `Créer « ${net(q)} »` : "Créer un exercice"}</button>`;
