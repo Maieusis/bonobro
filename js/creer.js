@@ -1,10 +1,12 @@
 /* Créer une séance : quel jour, quels exercices, dans quel ordre. Un seul écran pour aujourd'hui et pour plus tard.
    Le brouillon est gardé au fur et à mesure : si le téléphone ferme l'appli, rien n'est perdu. */
 let brouillon = null;
+let finAccueil = false; // vrai quand on vient de « La refaire un autre jour »
 const garderBrouillon = () => { brouillon.vu = Date.now(); return regler1("brouillon", brouillon); };
 const jeterBrouillon = () => { brouillon = null; return effacer("reglages", "brouillon"); };
 
-function preparer({ date, exos, nom = "", type = null } = {}) {
+function preparer({ date, exos, nom = "", type = null, versAccueil = false } = {}) {
+  finAccueil = versAccueil;
   const ancien = reglage("brouillon", null), neuf = date || exos;
   brouillon = !neuf && ancien?.exos?.length && Date.now() - ancien.vu < 36e5 ? copie(ancien)
     : { date: date || aujourdhui(), exos: (exos || []).filter((x) => D.exos.has(x)).map((x) => nouvelleLigne(x)), nom, type, repete: 0 };
@@ -99,7 +101,7 @@ ACTIONS.finCreer = async () => {
   if (b.date <= j) { ligneOuverte = b.date === j ? l[0].exos[0].k : null; aller("seance-" + l[0].id, true); if (l.length > 1) dire(`Et ${pluriel(l.length - 1, "autre")} ${l.length > 2 ? "prévues" : "prévue"} ensuite.`); return; }
   semaineVue = lundiDe(b.date); jourVu = b.date;
   jourChoisi = b.date; moisVu = b.date.slice(0, 7);
-  retour();
+  if (finAccueil) aller("accueil", true); else retour();
   dire(l.length > 1 ? `${l.length} séances prévues, chaque ${lireDate(b.date).toLocaleDateString("fr-FR", { weekday: "long" })}.` : `C'est prévu pour ${quand(b.date).toLowerCase()}.`, () => ecrire(l.map((s) => ["seances", "delete", s.id])));
 };
 

@@ -102,7 +102,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #poids { min-height: 104px; display: grid; grid-template-columns: 1fr 134px; gap: 12px; align-items: end; padding: 14px; text-align: left; }
 #poids h2 { font: 650 15px/1.2 Corps; color: var(--doux); } #poids b { font: 850 34px/1.08 Titre; display: block; margin: 0; } #poids p { font-size: 15px; line-height: 1.25; }
 .six { display: flex; align-items: flex-end; gap: 6px; height: 76px; } .six i { flex: 1; border-radius: 4px; background: var(--plein); } .six .ici { background: var(--sauge); }
-.ecran-accueil > .grand { margin-top: 12px; }
+.ecran-accueil > .grand { margin-top: 12px; position: sticky; bottom: calc(74px + var(--bas)); z-index: 2; box-shadow: 0 0 0 8px var(--fond); }
 
 /* Onglets et gorilles */
 #onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--barre); padding: 6px max(4px, calc(50vw - 240px)) calc(6px + var(--bas)); display: grid; grid-template-columns: repeat(5, 1fr); } #onglets:empty { display: none; }
@@ -188,7 +188,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 .formulaire { display: grid; gap: 22px; align-content: start; } .formulaire b, legend { font: 800 20px/1.1 Titre; padding: 0; } .champ { display: grid; gap: 8px; } fieldset p { color: var(--doux); font-size: 15px; }
 .rang-muscles { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 12px; } .rang-muscles > span { width: 100%; font-size: 14px; color: var(--doux); } .mesures { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; } .mesure { min-height: 62px; padding: 9px 13px; border-radius: 15px; background: var(--case); } .mesure b { display: block; font-size: 17px; } .mesure[aria-pressed=true] { background: var(--sauge); color: var(--nuit); } .mesure[aria-pressed=true] small { color: inherit; }
 .grade { font: 750 20px/1.2 Titre; color: var(--banane); } .jauge { height: 12px; border-radius: 6px; background: var(--case); margin: 10px 0; overflow: hidden; } .jauge i { display: block; height: 100%; background: var(--banane); border-radius: 6px; min-width: 6px; }
-.fete { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 calc(18px + var(--bas)); text-align: center; overflow-y: auto; } .fete > * { flex-shrink: 0; } .fete > .espace { flex-shrink: 1; } .fete .vivant { width: 212px; height: 250px; } .fete h2 { font-size: 34px; } .gain { display: flex; align-items: center; justify-content: center; gap: 4px; font: 850 46px/1 Titre; color: var(--banane); } .gain .banane { width: 54px; height: 54px; } .fete .trio { width: 100%; margin: 0; }
+.fete { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 calc(18px + var(--bas)); text-align: center; overflow-y: auto; } .fete > * { flex-shrink: 0; } .fete > .espace { flex-shrink: 1; } .fete > .grand { position: sticky; bottom: 0; } .fete .vivant { width: 212px; height: 250px; } .fete h2 { font-size: 34px; } .gain { display: flex; align-items: center; justify-content: center; gap: 4px; font: 850 46px/1 Titre; color: var(--banane); } .gain .banane { width: 54px; height: 54px; } .fete .trio { width: 100%; margin: 0; }
 .record { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: var(--carte); border-radius: 17px; padding: 11px 15px; } .record .icone { color: var(--banane); } .record b { display: block; font: 750 19px/1.15 Titre; } .record span { font-size: 14.5px; color: var(--doux); } .record b { color: var(--encre); }
 .pluie { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .pluie i { position: absolute; top: -60px; animation: pluie 2.4s ease-in both; } @keyframes pluie { to { transform: translateY(110vh) rotate(var(--t)); } }
 
@@ -196,3 +196,4 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
 @media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 208px; height: 226px; left: -4px; top: 4px; } .haut h1 { font-size: 32px; } #chimp { margin-left: -72px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.chaleur { margin-top: 12px; }

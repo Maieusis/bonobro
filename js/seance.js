@@ -94,7 +94,7 @@ ACTIONS.serie = (b) => {
   redessinerLignes(finie);
 };
 function redessinerLignes(suivreOuverte) {
-  dessiner();
+  dessiner(); majRepos();
   vientDeCocher = null;
   if (suivreOuverte && ligneOuverte) montrer($(`[data-k="${ligneOuverte}"]`));
 }
@@ -172,7 +172,7 @@ ACTIONS.menuSeance = () => {
 const menu = (titre, html) => ouvrirFeuille(() => `${enteteFeuille(titre)}<div class="menu">${html}</div>`, { titre });
 
 ACTIONS.rouvrir = async () => { const s = seanceCourante(); s.validee = false; await garder("seances", s); await fermerFeuille(); dessiner(); };
-ACTIONS.refaire = async () => { const s = seanceCourante(); await fermerFeuille(); preparer({ exos: s.exos.map((l) => l.exo), nom: s.nom, type: s.type, date: aujourdhui() }); };
+ACTIONS.refaire = async () => { const s = seanceCourante(); await fermerFeuille(); preparer({ versAccueil: true, exos: s.exos.map((l) => l.exo), nom: s.nom, type: s.type, date: aujourdhui() }); };
 ACTIONS.supprimerSeance = async () => {
   const s = seanceCourante(), suivantes = s.serie && !estFaite(s) ? toutesSeances().filter((x) => x.serie === s.serie && x.date > s.date && !estFaite(x)) : [];
   if (feuilles.length) await fermerFeuille();
@@ -260,7 +260,7 @@ async function validerSeance(s) {
 function feter(s, records, gain, avant) {
   const total = bananes(toutesSeances(), D.exos), g = gradeDe(total), monte = g.rang > gradeDe(avant).rang;
   const pluie = calme.matches ? "" : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 5) % 96}%;animation-delay:${(i * .13) % 1.1}s;--t:${(i * 83) % 360}deg">${banane()}</i>`).join("");
-  const faites = lignesFaites(s), kg = kilosDe(s), lignes = [["Exercices", `${faites.length}${faites.length < s.exos.length ? ` sur ${s.exos.length}` : ""}`], kg && ["Soulevé", kg < 1000 ? `${nombre(Math.round(kg))} kg` : `${nombre(Math.round(kg / 100) / 10)} t`], dureeSeance(s) && ["Durée", dureeSeance(s)]].filter(Boolean);
+  const faites = lignesFaites(s), kg = kilosDe(s), lignes = [["Exercices", faites.length], kg && ["Soulevé", kg < 1000 ? `${nombre(Math.round(kg))} kg` : `${nombre(Math.round(kg / 100) / 10)} t`], dureeSeance(s) && ["Durée", dureeSeance(s)]].filter(Boolean);
   ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>${vivant("chimp")}
     <h2>${net(auHasard(TEXTES.finDeSeance))}</h2>
     <p class="gain">+${gain} ${banane()}</p>
