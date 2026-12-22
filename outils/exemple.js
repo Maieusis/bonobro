@@ -22,8 +22,9 @@ async function remplirExemple() {
 ACTIONS.exemple = async () => { await remplirExemple(); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; aller("accueil"); dire("Données d'exemple ajoutées."); };
 ACTIONS.toutVider = async () => { await remplacerTout({ exercices: [], seances: [], types: [] }); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; aller("accueil"); dire("L'appli est comme neuve."); };
 /* Page d'essai seulement : si les films ne partent pas, dire pourquoi, pour pouvoir le corriger à distance */
-setTimeout(() => {
-  if (!$("#chimp") || $("#chimp .vu") || calme.matches || feuilles.length) return;
+setTimeout(function guetter() {
+  if ($("#chimp .vu") || calme.matches) return;
+  if (!$("#chimp") || feuilles.length) return setTimeout(guetter, 3000);
   const p = document.createElement("p"), v = document.createElement("video"), t = document.createElement("canvas");
   p.style.cssText = "position:fixed;left:12px;right:12px;bottom:190px;z-index:99;margin:0;padding:12px;border-radius:12px;background:#fff;color:#111;font:14px/1.4 sans-serif";
   p.textContent = `Les films ne partent pas. Touche l'écran une fois. S'ils ne bougent toujours pas, envoie une capture de ce message : ${erreurFilm || "aucune erreur"} · mp4 ${v.canPlayType('video/mp4; codecs="avc1.640028"') || "non"} · webm ${v.canPlayType('video/webm; codecs="vp9"') || "non"} · 3D ${t.getContext("webgl") ? "oui" : "non"} · ${navigator.userAgent.match(/OS [\d_]+|Android [\d.]+/)?.[0] ?? ""}`;

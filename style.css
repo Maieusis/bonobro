@@ -126,7 +126,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--barre); padding: 6px max(4px, calc(50vw - 240px)) calc(6px + var(--bas)); display: grid; grid-template-columns: repeat(5, 1fr); } #onglets:empty { display: none; }
 #onglets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; color: var(--doux); font: 650 14px/1 Titre; } #onglets [aria-current] { color: var(--feuille); }
 #piste { position: fixed; left: 0; right: 0; bottom: var(--nav); height: 0; z-index: 7; pointer-events: none; display: none; } .avec-onglets #piste { display: block; } .bloque #piste { display: none; }
-#piste div { position: absolute; left: 0; bottom: -5px; } .film { display: block; width: 100%; opacity: 0; } .film.vu { opacity: 1; }
+#piste div { position: absolute; left: 0; bottom: -2.5px; } .film { display: block; width: 100%; opacity: 0; } .film.vu { opacity: 1; }
 /* Un film posé sur son image : l'image reste en dessous jusqu'à ce qu'il joue */
 .filme .film { position: absolute; inset: 0; height: 100%; } .filme:has(.vu) img { visibility: hidden; } .vivant.orang { height: auto !important; aspect-ratio: 560 / 381; animation: none; }
 .vol { position: fixed; width: 34px; z-index: 20; pointer-events: none; }
@@ -259,8 +259,8 @@ main { isolation: isolate; }
 #bulle::after { content: ""; position: absolute; right: -8px; bottom: 16px; border: 9px solid transparent; border-right: 0; border-left-color: var(--carte); }
 .anecdote { font-size: 13.5px; line-height: 1.35; color: var(--muet); text-align: center; text-wrap: balance; padding: 24px 14px 0; }
 /* La tête : tout ce qui passe sous le bord est coupé, sauf les doigts une fois accrochés */
-#piste .coucou { bottom: -16.8px; clip-path: inset(-20px 0 14.7%); z-index: 1; } #piste .accroche { clip-path: none; }
-#piste .gauche, #piste .droite { position: fixed; bottom: auto; } #piste .gauche { left: -44px; rotate: 90deg; } #piste .droite { left: auto; right: -44px; rotate: -90deg; }
+#piste .coucou { bottom: -11.2px; clip-path: inset(-20px 0 14.7%); z-index: 1; } #piste .accroche { clip-path: none; }
+#piste .gauche, #piste .droite { position: fixed; bottom: auto; } #piste .gauche { left: -29px; rotate: 90deg; } #piste .droite { left: auto; right: -29px; rotate: -90deg; }
 
 /* La boutique */
 .vitrine { display: grid; grid-template-columns: 176px 1fr; gap: 6px; align-items: center; } .vitrine .vivant { width: 176px; height: 208px; } .vitrine .gain { justify-content: flex-start; font-size: 40px; margin-bottom: 10px; } .vitrine .gain .banane { width: 44px; height: 44px; }

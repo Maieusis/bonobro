@@ -94,26 +94,28 @@ async function acteur(film, { rang = 0, large = 150, x = 0, sens = 1, classe = "
   return { o, p, bouger: (images, opt) => o.animate(images, { fill: "both", ...opt }).finished };
 }
 const versX = (a, b) => [{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)` }];
-/* Une course dure moins longtemps que le film : il ne reprend jamais au milieu de l'écran, et les mains et les pieds accrochent le sol */
-const COURSE = { duree: 7700, large: .45 };
-/* Ils traversent l'écran l'un derrière l'autre, d'une traite. Tous les films sont prêts avant le premier départ. */
-async function traverser(troupe, sens, L) {
-  const large = Math.round(L * COURSE.large), a = sens > 0 ? -large - 8 : L + 8, b = sens > 0 ? L + 8 : -large - 8;
-  const coureurs = [];
-  for (const [rang, [retard, film]] of troupe.entries()) coureurs.push([retard, await acteur(film, { rang, large, sens, x: a, boucle: false, attend: true })]);
-  await Promise.all(coureurs.map(async ([retard, s]) => {
+/* Trois petits qui filent à travers l'écran, le voleur de banane en tête. Le film boucle sans raccord visible, et tous sont prêts avant le premier départ.
+   [départ en millisecondes, film, largeur en points, moment du film où il commence : ils ne courent pas au même pas] */
+const TROUPE = () => [[0, "bebe-banane", 92, 0], [620 + Math.random() * 250, "bebe-court", 80, .17], [1150 + Math.random() * 350, "bebe-court", 69, .33]];
+async function traverser(sens, L) {
+  const duree = 2900 + Math.random() * 700, coureurs = [];
+  for (const [rang, [retard, film, large, depart]] of TROUPE().entries()) {
+    const a = sens > 0 ? -large - 8 : L + 8, b = sens > 0 ? L + 8 : -large - 8;
+    coureurs.push([retard, a, b, await acteur(film, { rang, large, sens, x: a, depart, attend: true })]);
+  }
+  await Promise.all(coureurs.map(async ([retard, a, b, s], n) => {
     await dormir(retard);
     await s.p.jouer();
-    await s.bouger(versX(a, b), { duration: COURSE.duree });
+    await s.bouger(versX(a, b), { duration: duree * (1 - .03 * n) });
     s.o.remove();
   }));
 }
 const SCENES = {
-  /* Le premier a la banane, l'autre la veut */
-  course: (L) => traverser([[0, "bebe-banane"], [3300 + Math.random() * 600, "bebe-court"]], Math.random() < .6 ? 1 : -1, L),
+  /* Le premier a la banane, les deux autres la veulent */
+  course: (L) => traverser(Math.random() < .6 ? 1 : -1, L),
   /* Une tête sort du bord, regarde, et repart. Les doigts s'accrochent au bord une fois en haut. */
   async tete(L, bord = auHasard(["bas", "bas", "gauche", "droite"])) {
-    const l = 168, t = await acteur("bebe-tete", { large: l, classe: `coucou ${bord}`, boucle: false });
+    const l = 112, t = await acteur("bebe-tete", { large: l, classe: `coucou ${bord}`, boucle: false });
     t.o.style.transform = "";
     if (bord === "bas") t.o.style.left = 16 + Math.random() * (L - l - 32) + "px"; else t.o.style.top = 30 + Math.random() * 26 + "vh";
     const toile = t.p.toile, cache = { transform: "translateY(86%)" }, sorti = { transform: "none" };

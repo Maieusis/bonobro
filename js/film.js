@@ -25,7 +25,7 @@ const PARURE = { l: 560, h: 795 };
    Sa fonction poser(image, { o, cote, tete }) ajoute un accessoire par-dessus. */
 function peintre(toile) {
   const gl = toile.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
-  if (!gl) return null;
+  if (!gl || gl.isContextLost()) return null;
   const programme = (points, couleurs) => {
     const pr = gl.createProgram();
     for (const [type, code] of [[gl.VERTEX_SHADER, points], [gl.FRAGMENT_SHADER, couleurs]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); gl.attachShader(pr, s); }
@@ -118,36 +118,54 @@ async function ouvrirFilm(nom) {
 /* Les autres singes : un petit film chacun. Une seule surface de la carte graphique les peint tous,
    puis chaque image est recopiée sur sa toile. Un téléphone n'accepte que quelques surfaces à la fois. */
 const ATELIER = { l: 720, h: 520 };
-const atelier = document.createElement("canvas");
+let atelier;
+/* Un téléphone peut couper un film ou la carte graphique sans prévenir. Toutes les secondes, on vérifie que ça bouge encore. */
+const FIGE = 2500, veilles = [];
+setInterval(() => { for (const f of veilles) f(); }, 1000);
+function jeter(v) { v.onended = null; v.pause(); v.removeAttribute("src"); v.load(); v.remove(); const i = ouverts.indexOf(v); if (i >= 0) ouverts.splice(i, 1); }
 const regard = new IntersectionObserver((l) => { for (const e of l) { e.target.loin = !e.isIntersecting; if (e.isIntersecting) e.target.projecteur.jouer(); } });
 let peindreAtelier;
 /* rythme : vitesse du film. programme : donne le film à jouer après celui qui se termine, à la place d'une boucle. */
 function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
   const toile = document.createElement("canvas"), c = toile.getContext("2d");
   const bobines = {};
-  let v, tour = 0, tourne = false;
+  let v, tour = 0, tourne = false, vuA = 0, essais = 0;
   toile.className = "film"; toile.setAttribute("aria-hidden", "true");
   const visible = () => toile.isConnected && !toile.loin && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
   function peindre() {
-    if (peindreAtelier === undefined) { atelier.width = ATELIER.l; atelier.height = ATELIER.h; atelier.addEventListener("webglcontextlost", () => { peindreAtelier = null; }); peindreAtelier = peintre(atelier); }
+    if (!peindreAtelier) {
+      const a = atelier = Object.assign(document.createElement("canvas"), { width: ATELIER.l, height: ATELIER.h });
+      a.addEventListener("webglcontextlost", () => { if (a === atelier) peindreAtelier = null; }, { once: true });
+      peindreAtelier = peintre(a);
+    }
     if (!peindreAtelier || v.readyState < 2) return;
     const l = v.videoWidth, h = v.videoHeight / 2;
     if (toile.width !== l || toile.height !== h) { toile.width = l; toile.height = h; }
     peindreAtelier(v, [-1, 1 - h / ATELIER.h * 2, l / ATELIER.l * 2, h / ATELIER.h * 2]);
     c.clearRect(0, 0, l, h); c.drawImage(atelier, 0, 0, l, h, 0, 0, l, h);
-    toile.classList.add("vu");
+    toile.classList.add("vu"); vuA = performance.now(); essais = 0;
   }
   const p = toile.projecteur = {
     toile,
     pret: async () => { v = await (bobines[nom] ??= ouvrirFilm(nom).catch((e) => { delete bobines[nom]; throw e; })); },
+    /* Le film devrait tourner, mais plus aucune image n'arrive : on le relance, puis on le recharge si ça ne suffit pas */
+    veiller() {
+      if (!tourne || !visible()) { vuA = performance.now(); return; }
+      if (!v || refuse || performance.now() - vuA < FIGE) return;
+      vuA = performance.now(); tour++; tourne = false;
+      if (++essais % 3 === 2) { delete bobines[nom]; jeter(v); v = null; }
+      p.jouer();
+    },
     /* Repart du début, ou d'un autre moment en secondes */
     caler(t = 0) { if (v) v.currentTime = t; },
     async jouer() {
       if (tourne || !visible()) return;
-      tourne = true;
+      tourne = true; vuA = performance.now();
       const n = ++tour;
       try {
         await p.pret();
+        if (n !== tour) return;
+        vuA = performance.now();
         v.loop = boucle && !programme; v.defaultPlaybackRate = v.playbackRate = rythme;
         if (programme && v.ended) v.currentTime = 0;
         v.voulu = true;
@@ -162,9 +180,10 @@ function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
           requestAnimationFrame(image);
         };
         image();
-      } catch (e) { tourne = false; noter(e); }
+      } catch (e) { noter(e); if (n === tour && refuse) tourne = false; }
     },
   };
+  veilles.push(p.veiller);
   regard.observe(toile);
   return p;
 }
@@ -190,15 +209,18 @@ const REPOS = ["jambe", "allonge"];
 const coiffe = () => tenue().some((id) => id !== "tatouage" && id !== "chaine");
 const auRepos = (n) => coiffe() ? "jambe" : REPOS[n % REPOS.length];
 const chimp = (() => {
-  const toile = document.createElement("canvas"), lecteurs = {};
-  toile.width = SCENE.l; toile.height = SCENE.h; toile.setAttribute("aria-hidden", "true");
+  const neuve = () => { const t = document.createElement("canvas"); t.width = SCENE.l; t.height = SCENE.h; t.setAttribute("aria-hidden", "true"); return t; };
+  const lecteurs = {};
+  let toile = neuve(), actif = null, vuA = 0, essais = 0;
   let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 2, boucle = 0, montre = false;
 
   function preparer() {
-    if (gl !== undefined) return gl;
-    gl = peintre(toile);
-    toile.addEventListener("webglcontextlost", () => { gl = null; toile.classList.remove("vu"); }, { once: true });
-    return gl;
+    if (gl) return gl;
+    /* La carte graphique a lâché : une toile neuve prend la place de l'ancienne */
+    if (gl === null) { const t = neuve(); toile.replaceWith(t); toile = t; montre = false; }
+    const t = toile;
+    t.addEventListener("webglcontextlost", () => { if (t === toile) gl = null; }, { once: true });
+    return gl = peintre(t);
   }
   const lecteur = (nom) => lecteurs[nom] ??= ouvrirFilm(nom).then((v) => { v.onended = () => { if (etat === nom) enchainer(); }; return v; }).catch((e) => { delete lecteurs[nom]; throw e; });
   function peindre(v, nom, temps) {
@@ -207,6 +229,7 @@ const chimp = (() => {
     const porte = parure(nom, temps);
     gl(v, [(x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2]);
     for (const p of porte) gl.poser(...p);
+    vuA = performance.now(); essais = 0;
     if (!montre) { montre = true; toile.classList.add("vu"); }
   }
   /* Ce qu'il porte, à la bonne place pour cette image du film. Recouché, c'est assis à l'envers. */
@@ -232,13 +255,16 @@ const chimp = (() => {
     try {
       const v = await lecteur(nom);
       if (n !== boucle || !visible()) return;
-      etat = nom;
+      etat = nom; vuA = performance.now();
+      /* Un seul film à la fois. Redemander celui qui tourne ne doit surtout pas l'arrêter. */
+      if (actif && actif !== v) { actif.voulu = false; actif.pause(); }
+      actif = v;
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
       v.voulu = true;
       await v.play();
       let dernier = -1;
       const suivante = () => {
-        if (n !== boucle) { v.voulu = false; return v.pause(); }
+        if (n !== boucle) return;
         if (!visible()) { v.voulu = false; v.pause(); return; }
         const t = instant(v);
         if (t !== dernier && !v.seeking) { dernier = t; peindre(v, nom, t); }
@@ -255,6 +281,15 @@ const chimp = (() => {
     if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
     jouer(auRepos(tours));
   }
+  /* Même surveillance que pour les autres singes */
+  veilles.push(() => {
+    if (!visible() || !actif || refuse) { vuA = performance.now(); return; }
+    if (performance.now() - vuA < FIGE) return;
+    vuA = performance.now();
+    if (actif.ended) return enchainer();
+    if (++essais % 3 === 2) { delete lecteurs[etat]; jeter(actif); actif = null; }
+    jouer(etat);
+  });
   const reprendre = () => { if (visible()) jouer(etat); };
   addEventListener("visibilitychange", reprendre, true);
   return {
