@@ -4,14 +4,19 @@
 function piocher(liste) {
   const dits = reglage("dits", []), neuves = liste.filter((t) => !dits.includes(t));
   const t = auHasard(neuves.length ? neuves : liste.filter((x) => x !== dits.at(-1)).concat(liste.length === 1 ? liste : []));
-  regler1("dits", [...dits.filter((x) => x !== t), t].slice(-28));
+  regler1("dits", [...dits.filter((x) => x !== t), t].slice(-60));
   return t;
 }
 
-/* Les cris. Un téléphone peut les refuser tant qu'on n'a rien touché, et ce n'est pas grave. */
+/* Les cris, jamais deux fois le même de suite. Un téléphone peut les refuser tant qu'on n'a rien touché, et ce n'est pas grave. */
+const CRIS = {
+  chimpanze: ["chimpanze", "chimpanze-5", "chimpanze-6", "chimpanze-7"], court: ["chimpanze-2", "chimpanze-3", "chimpanze-4"],
+  gorille: ["gorille", "gorille-3", "gorille-4"], grogne: ["gorille-2"], rale: ["rale", "rale-2", "rale-3", "rale-4"],
+};
+const dernierCri = {};
 function crier(nom, volume = .8) {
   if (!reglage("cris", true)) return;
-  const a = new Audio(`sons/${nom}.mp3`);
+  const cri = dernierCri[nom] = auHasard(CRIS[nom].filter((x) => CRIS[nom].length < 2 || x !== dernierCri[nom])), a = new Audio(`sons/${cri}.mp3`);
   a.volume = volume;
   a.play().catch(() => {});
 }
@@ -31,7 +36,7 @@ function humeur(maintenant = new Date()) {
   return T.ouvre;
 }
 
-let bulleFin = 0, aParle = false, vexeJusqua = 0, touches = [];
+let bulleFin = 0, motA = 0, prochainMot = 0, aParle = false, vexeJusqua = 0, touches = [];
 function parler(texte) {
   const h = $(".ecran-accueil .haut");
   if (!h) return;
@@ -39,21 +44,34 @@ function parler(texte) {
   $("#bulle")?.remove();
   h.insertAdjacentHTML("beforeend", `<button id="bulle" data-a="chut" class="${texte.length > 85 ? "bavarde" : ""} ${chimp.allonge() ? "" : "etroite"}">${net(texte)}</button>`);
   h.classList.add("parle");
+  motA = Date.now(); prochainMot = 3e4 + Math.random() * 3e4;
   bulleFin = setTimeout(ACTIONS.chut, 2600 + texte.length * 65);
 }
 ACTIONS.chut = () => { clearTimeout(bulleFin); $("#bulle")?.remove(); $(".haut")?.classList.remove("parle"); };
 
-/* Il parle une fois par ouverture, puis quand on revient après une demi-heure */
+/* Il parle à l'ouverture, et quand on revient après quelques minutes */
 function saluer() {
   if (aParle || vexe() || adresse()[0] !== "accueil" || feuilles.length || document.hidden) return;
   aParle = true;
   parler(piocher(humeur()));
-  if (Math.random() < .12) crier("rale", .5);
+  if (Math.random() < .2) crier(auHasard(["rale", "court"]), .5);
 }
+/* Ensuite il relance de temps en temps, tant qu'on le voit et qu'on ne touche à rien : toutes les 30 à 60 secondes.
+   De retour sur l'accueil, il attend moins longtemps. */
+let accueilA = 0;
+setInterval(() => {
+  const c = $("#chimp"), t = Date.now();
+  if (!c || document.hidden || feuilles.length) { accueilA = 0; return; }
+  accueilA ||= t;
+  if (!aParle || vexe() || $("#bulle") || t - dernierGeste < 2500 || c.getBoundingClientRect().bottom < 90) return;
+  if (t - motA < (t - accueilA < 9000 ? 15000 : prochainMot)) return;
+  parler(piocher(Math.random() < .7 ? TEXTES.chimpanze.ennui : humeur()));
+  if (Math.random() < .3) crier(auHasard(["rale", "court"]), .4);
+}, 1500);
 let parti = 0;
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) parti = Date.now();
-  else if (parti && Date.now() - parti > 18e5) { aParle = false; setTimeout(saluer, 900); }
+  else if (parti && Date.now() - parti > 18e4) { aParle = false; setTimeout(saluer, 900); }
 });
 
 /* Le toucher : une banane, puis il s'agace, puis il se casse deux minutes derrière la carte */

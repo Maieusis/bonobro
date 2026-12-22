@@ -16,7 +16,7 @@ const ETAPES = {
   regles: () => `${vivant("orang")}<h2>Pour de vrai, c'est simple</h2><ol>
     <li>${icone("plus")}<span><b>Crée ta séance</b>Touche tes exercices, ou une séance que tu as enregistrée. Les kilos, c'est si tu veux.</span></li>
     <li>${icone("coche")}<span><b>Valide-la</b>${BANANES_EXO} bananes par exercice, ${BANANES_RECORD} de plus pour un record.</span></li>
-    <li>${banane()}<span><b>Dépense tes bananes</b>Touche ton total en haut de l'accueil pour habiller le chimpanzé.</span></li></ol><div class="espace"></div><button class="grand" data-a="finIntro">C'est parti</button>`,
+    <li>${banane()}<span><b>Dépense tes bananes</b>Touche ton total en haut de l'accueil pour habiller les singes.</span></li></ol><div class="espace"></div><button class="grand" data-a="finIntro">C'est parti</button>`,
 };
 function montrerEtape(nom) {
   minuteries.forEach(clearTimeout); minuteries = [];

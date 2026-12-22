@@ -30,10 +30,10 @@ function semaineHtml() {
     ${detailJour(jourVu)}`;
 }
 function detailJour(d) {
-  const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos);
+  const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos), gagnes = parisGagnes(toutesSeances(), D.exos, j);
   if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Jour de repos. Tu avais fait une séance ? Ajoute-la." : toutesSeances().length ? "Rien de prévu. Ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
   return l.map((s) => {
-    const e = etatSeance(s), records = battus.filter((r) => r.seance === s.id), gain = bananesDe(s, battus);
+    const e = etatSeance(s), records = battus.filter((r) => r.seance === s.id), gain = bananesDe(s, battus) + (gagnes.has(s.id) ? BANANES_PARI : 0);
     const texte = records.length ? `Record : ${exo(records[0].exo).nom}, ${nombre(records[0].charge)} kg` : (e === "fait" ? lignesFaites(s) : s.exos).map((x) => exo(x.exo).nom).join(", ");
     return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Pas faite. Tu peux la remettre quand tu veux." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
   }).join("");
@@ -56,9 +56,10 @@ function rappelHtml() {
 }
 ACTIONS.validerOubliee = (b) => validerSeance(D.seances.get(b.dataset.v));
 
-/* Premier module : l'orang-outan lit les données */
+/* Premier module : l'orang-outan parie contre toi, puis lit les données */
 function sageHtml() {
-  const l = lectures(toutesSeances(), D.exos, aujourdhui());
+  const l = lectures(toutesSeances(), D.exos, aujourdhui()), pari = paris(toutesSeances(), D.exos, aujourdhui()).at(-1);
+  if (pari?.lundi === lundiDe(aujourdhui())) l.unshift(motDuPari(pari));
   const m = l.length ? l[motVu % l.length] : { titre: "Bienvenue", texte: "Fais ta première séance. Je te dirai ce que j'y vois." };
   return `<span class="dit"><b>${net(m.titre)}</b><span>${net(m.texte)}</span></span>${m.ligne ? miniLigne(m.ligne) : m.barres ? miniBarres(m.barres) : ""}
     ${l.length > 1 ? `<span class="pages" aria-hidden="true">${l.map((_, i) => `<i class="${i === motVu % l.length ? "ici" : ""}"></i>`).join("")}</span>` : ""}<span class="cadre-orang">${vivant("orang")}</span>`;

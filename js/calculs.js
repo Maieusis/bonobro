@@ -90,6 +90,41 @@ function bananes(seances, exos) {
   return total;
 }
 
+/* Le pari de l'orang-outan : chaque semaine, il parie quelques bananes que tu n'y arriveras pas. Perdre ne coûte rien.
+   Tout se recalcule depuis les séances : rien à accepter, rien à enregistrer. Une semaine ne regarde que ce qui la précède. */
+const BANANES_PARI = 10;
+const PARI_MUSCLE = { pecs: ["aux pecs", "les pecs"], dos: ["au dos", "le dos"], epaules: ["aux épaules", "les épaules"], bras: ["aux bras", "les bras"], jambes: ["aux jambes", "les jambes"], abdos: ["aux abdos", "les abdos"] };
+function paris(seances, exos, jour) {
+  const faites = seances.filter((s) => s.validee && estFaite(s)).sort(parOrdre), r = [];
+  if (!faites.length) return r;
+  const { battus } = relireRecords(faites, exos), debut = lundiDe(faites[0].date);
+  for (let l = plusJours(debut, 7); l <= lundiDe(jour); l = plusJours(l, 7)) {
+    const fin = plusJours(l, 6), avant = faites.filter((s) => s.date < l), la = faites.filter((s) => s.date >= l && s.date <= fin);
+    const tour = ((joursEntre("2026-12-28", l) / 7) % 3 + 3) % 3, p = { lundi: l };
+    if (tour === 1) {
+      const vus = dernierTravail(avant, exos);
+      const g = GROUPES.filter((x) => PARI_MUSCLE[x.id] && vus[x.id]?.fois >= 2 && joursEntre(vus[x.id].date, l) >= 5).sort((a, b) => vus[a.id].date < vus[b.id].date ? -1 : 1)[0];
+      if (g) Object.assign(p, { type: "muscle", groupe: g.id, gagnante: la.find((s) => lignesFaites(s).some((x) => exos.get(x.exo)?.principaux.some((m) => MUSCLES[m]?.groupe === g.id))) });
+    } else if (tour === 2 && battus.some((b) => b.date < l && joursEntre(b.date, l) <= 42)) {
+      const b = battus.find((x) => x.date >= l && x.date <= fin);
+      Object.assign(p, { type: "record", gagnante: b && la.find((s) => s.id === b.seance) });
+    }
+    if (!p.type) {
+      const n = Math.min(4, joursEntre(debut, l) / 7), but = Math.min(5, Math.max(2, Math.ceil(avant.filter((s) => s.date >= plusJours(l, -7 * n)).length / n)));
+      Object.assign(p, { type: "seances", but, fait: la.length, gagnante: la[but - 1] });
+    }
+    r.push(p);
+  }
+  return r;
+}
+/* Les paris gagnés rapportent à la séance qui les a fait gagner */
+const parisGagnes = (seances, exos, jour) => new Map(paris(seances, exos, jour).filter((p) => p.gagnante).map((p) => [p.gagnante.id, p]));
+function motDuPari(p) {
+  const [au, le] = PARI_MUSCLE[p.groupe] || [], n = EN_LETTRES[p.but];
+  if (p.gagnante) return { titre: "Pari gagné", texte: `${{ seances: `${n?.[0].toUpperCase()}${n?.slice(1)} séances cette semaine`, muscle: `Tu as bossé ${le}`, record: "Tu as battu un record" }[p.type]}. Je te dois ${BANANES_PARI} bananes, les voilà.` };
+  return { titre: `${BANANES_PARI} bananes`, texte: { seances: `que tu fais pas ${n} séances cette semaine.${p.fait ? ` Tu en es à ${EN_LETTRES[p.fait]}.` : ""}`, muscle: `que tu touches pas ${au} cette semaine.`, record: "que tu bats aucun record cette semaine." }[p.type] };
+}
+
 function gradeDe(total) {
   let i = 0;
   while (GRADES[i + 1] && total >= GRADES[i + 1].seuil) i++;

@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, paris, parisGagnes, motDuPari }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -82,4 +82,26 @@ test("tous les fichiers de la page sont gardés pour le hors ligne", () => {
   const liste = [...sw.match(/FICHIERS = \[(.*?)\]/s)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
   for (const [, f] of html.matchAll(/(?:src|href)="([^"]+)"/g)) ok.ok(liste.includes(f), f);
   for (const f of liste) ok.ok(fs.existsSync(path.join(racine, f)), f);
+});
+
+test("le pari de la semaine se tient, se gagne une seule fois et ne regarde que le passé", () => {
+  // Semaine du 28 décembre 2026 : un pari sur le nombre de séances
+  const avant = [s("2026-12-21", [l("squat")]), s("2026-12-23", [l("squat")]), s("2026-12-25", [l("squat")])];
+  ok.equal(A.paris([], exos, "2026-12-30").length, 0);
+  ok.equal(A.paris(avant, exos, "2026-12-26").length, 0, "pas de pari la première semaine");
+  const [p] = A.paris(avant, exos, "2026-12-30");
+  ok.deepEqual([p.type, p.but, p.fait, !!p.gagnante], ["seances", 3, 0, false]);
+  const la = ["2026-12-28", "2026-12-29", "2026-12-31", "2027-01-02"].map((d) => s(d, [l("squat")]));
+  const g = A.parisGagnes([...avant, ...la], exos, "2027-01-03");
+  ok.deepEqual([...g.keys()], [la[2].id]);
+  ok.match(A.motDuPari(g.get(la[2].id)).texte, /^Trois séances/);
+  // La semaine d'après : le muscle laissé de côté, puis un record
+  const dos = [s("2026-12-22", [l("rowing-barre")]), s("2026-12-24", [l("rowing-barre")])];
+  const m = A.paris([...avant, ...dos, ...la], exos, "2027-01-05").at(-1);
+  ok.deepEqual([m.type, m.groupe], ["muscle", "dos"]);
+  ok.match(A.motDuPari(m).texte, /au dos/);
+  const r = A.paris([s("2026-12-21", [dc(60)]), s("2026-12-28", [dc(65)]), s("2027-01-12", [dc(70)])], exos, "2027-01-13").at(-1);
+  ok.deepEqual([r.type, !!r.gagnante], ["record", true]);
+  // Une séance pas validée ne compte pas
+  ok.equal(A.parisGagnes([...avant, ...la.map((x) => ({ ...x, validee: false }))], exos, "2027-01-03").size, 0);
 });

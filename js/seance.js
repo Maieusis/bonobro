@@ -188,25 +188,26 @@ const lireLigne = (k, champ) => { const [, l] = ligneDe(k); return l && valeurs(
 
 ACTIONS.valider = () => validerSeance(seanceCourante());
 async function validerSeance(s) {
-  const avant = bananes(toutesSeances(), D.exos);
+  const avant = gagnees();
   for (const l of s.exos) { figer(l); l.fait = true; }
   s.validee = true; ligneOuverte = null;
   navigator.vibrate?.(30);
   await garder("seances", s);
   dessiner();
   const { battus } = relireRecords(toutesSeances(), D.exos);
-  feter(s, battus.filter((r) => r.seance === s.id), bananesDe(s, battus), avant);
+  feter(s, battus.filter((r) => r.seance === s.id), bananesDe(s, battus), avant, parisGagnes(toutesSeances(), D.exos, aujourdhui()).has(s.id) ? BANANES_PARI : 0);
 }
-function feter(s, records, gain, avant) {
-  const g = gradeDe(avant + gain), monte = g.rang > gradeDe(avant).rang, n = lignesFaites(s).length;
+function feter(s, records, gain, avant, pari) {
+  const g = gradeDe(avant + gain + pari), monte = g.rang > gradeDe(avant).rang, n = lignesFaites(s).length;
   const pluie = calme.matches ? "" : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 5) % 96}%;animation-delay:${(i * .13) % 1.1}s;--t:${(i * 83) % 360}deg">${banane()}</i>`).join("");
   const phrase = piocher(TEXTES.chimpanze[records.length ? "record" : "valide"]);
-  crier(records.length ? "gorille" : "chimpanze");
+  crier(records.length ? "gorille" : pari ? "grogne" : auHasard(["chimpanze", "chimpanze", "court"]));
   ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>${vivant("chimp")}
     <h2>${net(phrase)}</h2>
-    <p class="gain">+${gain} ${banane()}</p>
+    <p class="gain">+${gain + pari} ${banane()}</p>
     <p class="explique">${pluriel(n, "exercice")}, ${n * BANANES_EXO} bananes${records.length ? `, et ${records.length * BANANES_RECORD} de plus pour ${records.length > 1 ? "tes records" : "ton record"}` : ""}.</p>
     ${records.map((r) => `<p class="record">${icone("coupe")}<span><b>${net(exo(r.exo).nom)} : ${nombre(r.charge)} kg</b>Avant, c'était ${nombre(r.avant)} kg</span></p>`).join("")}
+    ${pari ? `<p class="record">${banane()}<span><b>Pari gagné contre le vieux</b>${pari} bananes de plus</span></p>` : ""}
     ${monte ? `<p class="record">${banane()}<span><b>Tu montes en grade</b>Te voilà « ${net(g.nom)} »</span></p>` : ""}
     <section class="carte bilan"><div><h2>Travaillé</h2><p>${topMuscles(repartition([s], D.exos).muscles, 3).map(([m]) => MUSCLES[m].nom).join("<br>") || "Cardio"}</p></div>${corpsHtml(repartition([s], D.exos).muscles)}</section>
     <div class="espace"></div>

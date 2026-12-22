@@ -125,6 +125,19 @@ setInterval(() => { for (const f of veilles) f(); }, 1000);
 function jeter(v) { v.onended = null; v.pause(); v.removeAttribute("src"); v.load(); v.remove(); const i = ouverts.indexOf(v); if (i >= 0) ouverts.splice(i, 1); }
 const regard = new IntersectionObserver((l) => { for (const e of l) { e.target.loin = !e.isIntersecting; if (e.isIntersecting) e.target.projecteur.jouer(); } });
 let peindreAtelier;
+/* Les accessoires, chargés une fois */
+const accessoires = {};
+const accessoire = (id) => { const i = accessoires[id] ??= Object.assign(new Image(), { src: `images/boutique/${id}.webp` }); return i.complete && i.naturalWidth ? i : null; };
+/* L'orang-outan : ce qu'il porte suit sa tête, image par image */
+function habiller(c, poses, temps) {
+  const porte = surLui("orang");
+  if (!porte.length) return;
+  const n = poses.length / 4, i = Math.max(0, Math.min(n - 1, temps * 24)), a = Math.floor(i), b = Math.min(n - 1, a + 1);
+  const [p, q, x, y] = [0, 1, 2, 3].map((k) => (poses[a * 4 + k] * (1 - i + a) + poses[b * 4 + k] * (i - a)) / (k < 2 ? 1e4 : 10));
+  c.setTransform(p, q, -q, p, x, y);
+  for (const id of porte) { const im = accessoire(id); if (im) c.drawImage(im, 0, 0); }
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
 /* rythme : vitesse du film. programme : donne le film à jouer après celui qui se termine, à la place d'une boucle. */
 function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
   const toile = document.createElement("canvas"), c = toile.getContext("2d");
@@ -143,6 +156,7 @@ function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
     if (toile.width !== l || toile.height !== h) { toile.width = l; toile.height = h; }
     peindreAtelier(v, [-1, 1 - h / ATELIER.h * 2, l / ATELIER.l * 2, h / ATELIER.h * 2]);
     c.clearRect(0, 0, l, h); c.drawImage(atelier, 0, 0, l, h, 0, 0, l, h);
+    if (POSES_ORANG[nom]) habiller(c, POSES_ORANG[nom], instant(v));
     toile.classList.add("vu"); vuA = performance.now(); essais = 0;
   }
   const p = toile.projecteur = {
@@ -233,14 +247,12 @@ const chimp = (() => {
     if (!montre) { montre = true; toile.classList.add("vu"); }
   }
   /* Ce qu'il porte, à la bonne place pour cette image du film. Recouché, c'est assis à l'envers. */
-  const accessoires = {};
-  const image = (id) => { const i = accessoires[id] ??= Object.assign(new Image(), { src: `images/boutique/${id}.webp` }); return i.complete && i.naturalWidth ? i : null; };
   function parure(nom, temps) {
     const porte = tenue(), envers = nom === "recouche", poses = POSES[envers ? "assoit" : nom];
     if (!porte.length || !poses) return [];
     const n = poses.t.length / 4, i = Math.max(0, Math.min(n - 1, (envers ? 192 - temps * 24 - 1 : temps * 24) / 2)), a = Math.floor(i), b = Math.min(n - 1, a + 1);
     const lire = (q) => { const l = poses[q] ?? poses.t; return [0, 1, 2, 3].map((k) => (l[a * 4 + k] * (1 - i + a) + l[b * 4 + k] * (i - a)) / (k < 2 ? 1000 : 2)); };
-    const tete = lire("t"), l = [], poser = (id, q, reste) => { const im = porte.includes(id) && image(id); if (im) l.push([im, { o: lire(q), ...reste }]); };
+    const tete = lire("t"), l = [], poser = (id, q, reste) => { const im = porte.includes(id) && accessoire(id); if (im) l.push([im, { o: lire(q), ...reste }]); };
     if (poses.b) { poser("tatouage", "b", { tete }); poser("chaine", "b", { tete }); }
     /* Allongé, sa main cache l'oreille de droite */
     poser("boucles", "g", { cote: [0, .5] });

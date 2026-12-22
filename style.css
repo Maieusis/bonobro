@@ -263,6 +263,8 @@ main { isolation: isolate; }
 #piste .gauche, #piste .droite { position: fixed; bottom: auto; } #piste .gauche { left: -29px; rotate: 90deg; } #piste .droite { left: auto; right: -29px; rotate: -90deg; }
 
 /* La boutique */
+.deux-cabines { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 18px; background: var(--case); } .deux-cabines button { height: 46px; text-align: center; border-radius: 14px; font: 750 18px/1 Titre; color: var(--doux); } .deux-cabines [aria-pressed=true] { background: var(--carte); color: var(--encre); }
+.vitrine .vivant.orang { margin: 24px 0 8px -8px; width: 190px; }
 .vitrine { display: grid; grid-template-columns: 176px 1fr; gap: 6px; align-items: center; } .vitrine .vivant { width: 176px; height: 208px; } .vitrine .gain { justify-content: flex-start; font-size: 40px; margin-bottom: 10px; } .vitrine .gain .banane { width: 44px; height: 44px; }
 .bulle-fixe { padding: 11px 14px; background: var(--carte); } .feuille:not(.pleine) .bulle-fixe { background: var(--case); margin: 12px 0 16px; }
 .articles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; } .articles button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 5px 10px; border-radius: 18px; background: var(--carte); text-align: center; } .articles button[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--feuille); }
