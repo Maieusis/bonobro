@@ -123,7 +123,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--barre); padding: 6px max(4px, calc(50vw - 240px)) calc(6px + var(--bas)); display: grid; grid-template-columns: repeat(5, 1fr); } #onglets:empty { display: none; }
 #onglets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; color: var(--doux); font: 650 14px/1 Titre; } #onglets [aria-current] { color: var(--feuille); }
 #piste { position: fixed; left: 0; right: 0; bottom: var(--nav); height: 0; z-index: 5; pointer-events: none; display: none; } .avec-onglets #piste { display: block; } .bloque #piste { display: none; }
-#piste div { position: absolute; left: 0; bottom: 0; } #piste i { position: absolute; bottom: -13px; left: 0; width: 116px; height: 87px; background-size: 1000% 100%; transform-origin: 50% 85%; animation: court .56s steps(10) infinite; }
+#piste div { position: absolute; left: 0; bottom: 0; } #piste i { position: absolute; bottom: -13px; left: 0; width: 116px; height: 87px; background-size: 1000% 100%; transform-origin: 50% 85%; animation: court .9s steps(10) infinite; }
 @keyframes court { to { background-position-x: -1160px; } }
 .vol { position: fixed; width: 34px; z-index: 20; pointer-events: none; }
 
@@ -191,7 +191,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 #message { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--nav) + 12px); width: max-content; max-width: min(92vw, 448px); display: flex; align-items: center; gap: 6px; background: var(--vif); color: var(--sur-vif); border-radius: 16px; padding: 4px 8px 4px 16px; font-size: 15px; line-height: 1.25; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: .2s; } #message p { padding: 9px 6px 9px 0; } #message button { min-height: 44px; padding: 0 10px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
 @media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 208px; height: 226px; left: -4px; top: 4px; } .haut h1 { font-size: 32px; } #chimp { margin-left: -72px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.calme *, .calme *::before, .calme *::after { animation: none !important; transition: none !important; }
 
 /* Le corps du gorille */
 .corps-singe { display: flex; justify-content: center; gap: 4px; } .vue-corps { position: relative; display: block; height: 100%; } .vue-corps img { position: absolute; transition: opacity .5s ease-out; } .vue-corps img:first-child { inset: 0; width: 100%; height: 100%; }
@@ -244,10 +244,10 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 .ambiances span { display: grid; gap: 6px; padding: 10px 9px; margin-bottom: 9px; border-radius: 14px; background: var(--fond); box-shadow: inset 0 0 0 1px var(--trait); } .ambiances i { height: 20px; border-radius: 6px; background: var(--carte); } .ambiances i:nth-child(2) { background: linear-gradient(90deg, var(--muscle) 0 34%, var(--carte) 0); } .ambiances i:last-child { background: var(--vif); }
 .compteur [data-pas] { background: var(--choisi); }
 
-/* La vie des singes : la bulle, la bouderie, les bébés gorilles */
+/* La vie des singes : la bulle, la mauvaise humeur, les bébés gorilles */
 main { isolation: isolate; }
 .vivant .yeux { opacity: 0; } .vivant.clin .yeux { opacity: 1; }
-#chimp { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); } #chimp.parle { transform: translateX(48px) rotate(1.5deg); } #chimp.boude { z-index: -1; transform: translateY(92px); }
+#chimp { transition: transform .5s cubic-bezier(.3, 1.2, .5, 1); } #chimp.parle { transform: translateX(48px) rotate(1.5deg); } #chimp.vexe { z-index: -1; transform: translateY(92px); }
 .haut { position: relative; } .haut h1 { transition: opacity .2s; } .haut.parle h1 { opacity: 0; }
 #bulle, .bulle-fixe { background: var(--carte); color: var(--encre); border-radius: 18px; font: 600 15.5px/1.22 Corps; text-align: left; position: relative; }
 #bulle { position: absolute; z-index: 4; left: -4px; bottom: 12px; width: max-content; max-width: calc(50% + 4px); padding: 10px 13px 11px; box-shadow: 0 4px 18px #0000001f; transform-origin: 100% 80%; animation: bulle .26s cubic-bezier(.3, 1.4, .5, 1); } #bulle.bavarde { width: calc(50% + 6px); font-size: 14px; line-height: 1.18; padding: 8px 10px 9px 12px; }
@@ -255,7 +255,7 @@ main { isolation: isolate; }
 #bulle::after { content: ""; position: absolute; right: -8px; bottom: 16px; border: 9px solid transparent; border-right: 0; border-left-color: var(--carte); }
 .anecdote { font-size: 13.5px; line-height: 1.35; color: var(--muet); text-align: center; text-wrap: balance; padding: 24px 14px 0; }
 #piste .perdu { background-image: url(images/perdu.webp); background-size: 500% 100%; } #piste .gorille { background-image: url(images/gorille.webp); } #piste .gorille-banane { background-image: url(images/gorille-banane.webp); }
-#piste .bagarre { background-image: url(images/bagarre.webp); background-size: 800% 100%; animation: claques .56s steps(8) infinite; } @keyframes claques { to { background-position-x: -928px; } }
+#piste .bagarre { background-image: url(images/bagarre.webp); background-size: 800% 100%; animation: claques 1.05s steps(8) infinite; } @keyframes claques { to { background-position-x: -928px; } }
 #piste .curieux { background-image: url(images/tete.webp); background-size: 400% 100%; width: 128px; height: 96px; }
 #piste .coucou { width: 128px; height: 96px; bottom: 0; left: auto; } #piste .coucou i { bottom: 0; }
 #piste .gauche, #piste .droite { position: fixed; bottom: auto; } #piste .gauche { left: -16px; rotate: 90deg; } #piste .droite { right: -16px; rotate: -90deg; }
@@ -282,3 +282,4 @@ main { isolation: isolate; }
 .intro ol { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; gap: 8px; text-align: left; } .intro ol li { display: flex; align-items: center; gap: 14px; background: var(--carte); border-radius: 18px; padding: 12px 16px; font-size: 15px; line-height: 1.3; color: var(--doux); } .intro ol b { display: block; font: 800 20px/1.15 Titre; color: var(--encre); } .intro ol .icone { color: var(--feuille); }
 .intro.regles .vivant { width: 176px; height: 190px; margin-top: 0; }
 @media (max-height: 700px) { .intro .vivant { width: 206px; height: 223px; margin-top: 26px; } .intro { gap: 10px; } }
+.anecdote b { color: var(--doux); }

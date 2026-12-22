@@ -13,7 +13,9 @@ const banane = (c = "") => `<img class="banane ${c}" src="images/banane.webp" al
 /* Le chimpanzé porte ce qu'il a acheté : chaque accessoire est une image posée par-dessus, au même cadrage */
 const vivant = (qui, porte = qui === "chimp" ? tenue() : []) => `<span class="vivant ${qui}"><img src="images/${qui}.webp" alt=""><img class="yeux" src="images/${qui}-clin.webp" alt="">${porte.map((a) => `<img src="images/boutique/${a}.webp" alt="">`).join("")}</span>`;
 
-const calme = matchMedia("(prefers-reduced-motion: reduce)");
+/* Les animations se coupent dans les paramètres de l'appli. On ne suit pas celui du téléphone :
+   l'économie de batterie l'active souvent toute seule, et les singes seraient figés sans raison. */
+const calme = { get matches() { return !reglage("animations", true); } };
 /* Clignement : de temps en temps, au hasard */
 (function cligner() {
   setTimeout(() => {

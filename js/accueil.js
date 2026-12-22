@@ -10,11 +10,11 @@ ECRANS.accueil = () => {
   semaineVue ??= lundiDe(j); jourVu ??= j;
   return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button id="compte" data-a="mesBananes" aria-label="Mes bananes et la boutique">${banane()}<span>${nombre(solde())}</span></button></header>
     ${D.durable ? "" : `<p class="note">Attention, rien n'est enregistré pour l'instant : ce navigateur bloque le stockage.</p>`}
-    <section class="carte" id="semaine"><button id="chimp" class="${boude() ? "boude" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes">${vivant("chimp")}</button><div id="semaine-dedans">${semaineHtml()}</div></section>
+    <section class="carte" id="semaine"><button id="chimp" class="${vexe() ? "vexe" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes">${vivant("chimp")}</button><div id="semaine-dedans">${semaineHtml()}</div></section>
     ${rappelHtml()}
     <div id="modules"><button class="carte" id="sage" data-a="motSuivant">${sageHtml()}</button>${poidsHtml()}</div>
     ${actionJour()}
-    <p class="anecdote">${net(anecdote())}</p>`;
+    <p class="anecdote"><b>Le savais-tu ?</b> ${net(anecdote())}</p>`;
 };
 
 function semaineHtml() {

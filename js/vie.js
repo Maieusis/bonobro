@@ -31,7 +31,7 @@ function humeur(maintenant = new Date()) {
   return T.ouvre;
 }
 
-let bulleFin = 0, aParle = false, boudeJusqua = 0, touches = [];
+let bulleFin = 0, aParle = false, vexeJusqua = 0, touches = [];
 function parler(texte) {
   const h = $(".ecran-accueil .haut");
   if (!h) return;
@@ -45,7 +45,7 @@ ACTIONS.chut = () => { clearTimeout(bulleFin); $("#bulle")?.remove(); for (const
 
 /* Il parle une fois par ouverture, puis quand on revient après une demi-heure */
 function saluer() {
-  if (aParle || boude() || adresse()[0] !== "accueil" || feuilles.length || document.hidden) return;
+  if (aParle || vexe() || adresse()[0] !== "accueil" || feuilles.length || document.hidden) return;
   aParle = true;
   parler(piocher(humeur()));
   if (Math.random() < .12) crier("rale", .5);
@@ -56,11 +56,11 @@ document.addEventListener("visibilitychange", () => {
   else if (parti && Date.now() - parti > 18e5) { aParle = false; setTimeout(saluer, 900); }
 });
 
-/* Le toucher : une banane, puis il s'agace, puis il boude deux minutes derrière la carte */
-const boude = () => Date.now() < boudeJusqua;
+/* Le toucher : une banane, puis il s'agace, puis il se casse deux minutes derrière la carte */
+const vexe = () => Date.now() < vexeJusqua;
 ACTIONS.toucherChimp = () => {
   const c = $("#chimp");
-  if (boude()) { if (!calme.matches) c.animate([{ translate: "0 0" }, { translate: "0 16px", offset: .3 }, { translate: "0 0" }], 900); return; }
+  if (vexe()) { if (!calme.matches) c.animate([{ translate: "0 0" }, { translate: "0 16px", offset: .3 }, { translate: "0 0" }], 900); return; }
   const t = Date.now();
   touches = [...touches.filter((x) => t - x < 15000), t];
   const n = touches.length - 2, suite = TEXTES.chimpanze.touche;
@@ -70,9 +70,9 @@ ACTIONS.toucherChimp = () => {
   if (n < suite.length - 1) return;
   touches = [];
   crier("rale", .6);
-  boudeJusqua = t + 12e4;
-  setTimeout(() => { ACTIONS.chut(); $("#chimp")?.classList.add("boude"); }, 1700);
-  setTimeout(() => $("#chimp")?.classList.remove("boude"), 12e4);
+  vexeJusqua = t + 12e4;
+  setTimeout(() => { ACTIONS.chut(); $("#chimp")?.classList.add("vexe"); }, 1700);
+  setTimeout(() => $("#chimp")?.classList.remove("vexe"), 12e4);
 };
 
 /* L'anecdote du jour : la même toute la journée, une autre demain */
@@ -96,7 +96,7 @@ const CADRES = { perdu: 5, bagarre: 8, curieux: 4 };
 const poserCadre = (g, n) => { g.style.backgroundPositionX = `${n / (CADRES[g.className] - 1) * 100}%`; };
 const versX = (a, b) => [{ transform: `translateX(${a}px)` }, { transform: `translateX(${b}px)` }];
 /* Quelques-uns traversent l'écran en courant */
-function traverser(troupe, sens, L, vitesse = .15) {
+function traverser(troupe, sens, L, vitesse = .085) {
   const a = sens > 0 ? -LARGE - 20 : L + 20, b = sens > 0 ? L + 20 : -LARGE - 20;
   return Promise.all(troupe.map(async ([retard, taille, image], n) => {
     await dormir(retard);
@@ -108,33 +108,33 @@ function traverser(troupe, sens, L, vitesse = .15) {
 }
 const SCENES = {
   /* Le premier a la banane, les deux autres la veulent */
-  course: (L) => traverser([[0, .86, "gorille-banane"], [620 + Math.random() * 250, .76, "gorille"], [1050 + Math.random() * 350, .66, "gorille"]], Math.random() < .6 ? 1 : -1, L),
+  course: (L) => traverser([[0, 1.1, "gorille-banane"], [1300 + Math.random() * 400, .98, "gorille"], [2300 + Math.random() * 500, .88, "gorille"]], Math.random() < .6 ? 1 : -1, L),
   /* Celui à la banane s'arrête et cherche les autres. Ils arrivent quand il est parti, et du mauvais côté. */
   async perdu(L) {
-    const m = L * .42 - LARGE / 2, a = acteur("gorille-banane", { taille: .86, x: -LARGE - 20 });
-    await a.bouger(versX(-LARGE - 20, m), { duration: (m + LARGE + 20) / .15 });
+    const m = L * .42 - LARGE / 2, a = acteur("gorille-banane", { taille: 1.1, x: -LARGE - 20 });
+    await a.bouger(versX(-LARGE - 20, m), { duration: (m + LARGE + 20) / .085 });
     a.g.className = "perdu"; a.g.style.animation = "none";
-    for (const [n, t] of [[0, 350], [1, 110], [2, 420], [3, 110], [4, 1000], [3, 110], [2, 700], [1, 110], [0, 800]]) { poserCadre(a.g, n); await dormir(t); }
+    for (const [n, t] of [[0, 700], [1, 170], [2, 900], [3, 170], [4, 1800], [3, 170], [2, 1300], [1, 170], [0, 1200]]) { poserCadre(a.g, n); await dormir(t); }
     a.g.className = "gorille-banane"; a.g.style.animation = "";
-    await a.bouger(versX(m, L + 20), { duration: (L - m) / .15 });
+    await a.bouger(versX(m, L + 20), { duration: (L - m) / .085 });
     a.o.remove();
     await dormir(500);
-    await traverser([[0, .76, "gorille"], [430, .66, "gorille"]], -1, L);
+    await traverser([[0, .98, "gorille"], [1000, .88, "gorille"]], -1, L);
   },
   /* Deux petits se mettent des claques, puis l'un des deux se sauve */
   async bagarre(L) {
     const m = LARGE + Math.random() * (L - LARGE * 2.6), bas = "translateY(110px)";
-    const a = acteur("bagarre", { taille: .84, x: m - 26 }), b = acteur("bagarre", { taille: .8, sens: -1, x: m + 26 });
-    b.g.style.animationDelay = "-.21s";
+    const a = acteur("bagarre", { taille: 1.06, x: m - 32 }), b = acteur("bagarre", { taille: 1, sens: -1, x: m + 32 });
+    b.g.style.animationDelay = "-.4s";
     const pose = (x, y) => ({ transform: `translateX(${x}px) ${y || ""}` });
-    await Promise.all([a.bouger([pose(m - 26, bas), pose(m - 26)], { duration: 260, easing: "ease-out" }), b.bouger([pose(m + 26, bas), pose(m + 26)], { duration: 260, delay: 160, easing: "ease-out" })]);
-    a.bouger([0, 9, -4, 12, 0, 7, 0].map((d) => pose(m - 26 + d)), { duration: 2800 });
-    await b.bouger([0, -8, 6, -11, 3, -6, 0].map((d) => pose(m + 26 + d)), { duration: 2800 });
-    for (const [s, x, retard, taille] of [[b, m + 26, 0, .8], [a, m - 26, 380, .84]]) setTimeout(() => {
+    await Promise.all([a.bouger([pose(m - 32, bas), pose(m - 32)], { duration: 600, easing: "ease-out" }), b.bouger([pose(m + 32, bas), pose(m + 32)], { duration: 600, delay: 300, easing: "ease-out" })]);
+    a.bouger([0, 9, -4, 12, 0, 7, -3, 10, 0, 6, 0].map((d) => pose(m - 32 + d)), { duration: 5600 });
+    await b.bouger([0, -8, 6, -11, 3, -6, 5, -9, 2, -5, 0].map((d) => pose(m + 32 + d)), { duration: 5600 });
+    for (const [s, x, retard, taille] of [[b, m + 32, 0, 1], [a, m - 32, 700, 1.06]]) setTimeout(() => {
       s.g.className = "gorille"; s.g.style.animationDelay = ""; s.g.style.transform = `scale(${taille})`;
-      s.bouger(versX(x, L + 20), { duration: (L + 20 - x) / .17 }).then(() => s.o.remove());
+      s.bouger(versX(x, L + 20), { duration: (L + 20 - x) / .1 }).then(() => s.o.remove());
     }, retard);
-    await dormir((L + 60 - m) / .17 + 500);
+    await dormir((L + 60 - m) / .1 + 500);
   },
   /* Une tête sort du bord, regarde, et repart */
   async tete(L, bord = auHasard(["bas", "bas", "gauche", "droite"])) {
@@ -142,10 +142,10 @@ const SCENES = {
     t.o.style.transform = "";
     if (bord === "bas") t.o.style.left = 20 + Math.random() * (L - 160) + "px"; else t.o.style.top = 34 + Math.random() * 26 + "vh";
     const cache = { transform: "translateY(100%)" }, sorti = { transform: "translateY(0)" };
-    await t.bouger([cache, sorti], { duration: 520, easing: "cubic-bezier(.3,1.3,.5,1)" });
+    await t.bouger([cache, sorti], { duration: 1100, easing: "cubic-bezier(.3,1.3,.5,1)" });
     const cote = Math.random() < .5 ? [1, 2] : [2, 1];
-    for (const [n, ms] of [[0, 500], [3, 120], [0, 350], [cote[0], 800], [0, 250], [cote[1], 700], [0, 500], [3, 120], [0, 200]]) { poserCadre(t.g, n); await dormir(ms); }
-    await t.bouger([sorti, cache], { duration: 260, easing: "ease-in" });
+    for (const [n, ms] of [[0, 1100], [3, 150], [0, 700], [cote[0], 1600], [0, 500], [cote[1], 1500], [0, 900], [3, 150], [0, 800]]) { poserCadre(t.g, n); await dormir(ms); }
+    await t.bouger([sorti, cache], { duration: 700, easing: "ease-in" });
     t.o.remove();
   },
 };
@@ -157,4 +157,5 @@ async function jouerScene(nom, ...suite) {
   try { await SCENES[derniereScene]($("#piste").clientWidth, ...suite); }
   finally { $("#piste").innerHTML = ""; enScene = false; }
 }
-(function hasard() { setTimeout(() => { if (Date.now() - dernierGeste > 4000) jouerScene(); hasard(); }, 25000 + Math.random() * 35000); })();
+/* La première peu après l'ouverture, puis une toutes les demi-minutes environ */
+(function hasard(attente) { setTimeout(() => { if (Date.now() - dernierGeste > 1500) jouerScene(); hasard(16000 + Math.random() * 16000); }, attente); })(9000);
