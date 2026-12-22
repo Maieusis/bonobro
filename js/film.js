@@ -112,8 +112,10 @@ const ATELIER = { l: 720, h: 520 };
 const atelier = document.createElement("canvas");
 const regard = new IntersectionObserver((l) => { for (const e of l) { e.target.loin = !e.isIntersecting; if (e.isIntersecting) e.target.projecteur.jouer(); } });
 let peindreAtelier;
-function projecteur(nom, { boucle = true } = {}) {
+/* rythme : vitesse du film. programme : donne le film à jouer après celui qui se termine, à la place d'une boucle. */
+function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
   const toile = document.createElement("canvas"), c = toile.getContext("2d");
+  const bobines = {};
   let v, tour = 0, tourne = false;
   toile.className = "film"; toile.setAttribute("aria-hidden", "true");
   const visible = () => toile.isConnected && !toile.loin && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
@@ -128,7 +130,7 @@ function projecteur(nom, { boucle = true } = {}) {
   }
   const p = toile.projecteur = {
     toile,
-    pret: async () => { v ??= await ouvrirFilm(nom); },
+    pret: async () => { v = await (bobines[nom] ??= ouvrirFilm(nom).catch((e) => { delete bobines[nom]; throw e; })); },
     /* Repart du début, ou d'un autre moment en secondes */
     caler(t = 0) { if (v) v.currentTime = t; },
     async jouer() {
@@ -137,7 +139,8 @@ function projecteur(nom, { boucle = true } = {}) {
       const n = ++tour;
       try {
         await p.pret();
-        v.loop = boucle;
+        v.loop = boucle && !programme; v.defaultPlaybackRate = v.playbackRate = rythme;
+        if (programme && v.ended) v.currentTime = 0;
         v.voulu = true;
         await v.play();
         let dernier = -1;
@@ -145,7 +148,7 @@ function projecteur(nom, { boucle = true } = {}) {
           if (n !== tour) return;
           if (!visible()) { v.voulu = false; v.pause(); tourne = false; return; }
           if (v.currentTime !== dernier && !v.seeking) { dernier = v.currentTime; peindre(); }
-          if (v.ended) { tourne = false; return; }
+          if (v.ended) { v.voulu = false; tourne = false; if (programme) { nom = programme(nom); p.jouer(); } return; }
           requestAnimationFrame(image);
         };
         image();
@@ -157,11 +160,14 @@ function projecteur(nom, { boucle = true } = {}) {
 }
 /* Partout où une page contient data-film="nom", le film se pose dessus l'image. S'il y en a deux, il va sur celle du dessus. */
 const FILMS_POSES = {};
+/* L'orang-outan reste tranquille, et lève le doigt une fois de temps en temps */
+let repos = 4;
+const PROGRAMMES = { orang: (fini) => fini === "orang" ? (repos = 5 + Math.floor(Math.random() * 4), "orang-calme") : --repos > 0 ? "orang-calme" : "orang" };
 function poserFilms() {
   const places = {};
   for (const e of document.querySelectorAll("[data-film]")) places[e.dataset.film] = e;
   for (const [nom, e] of Object.entries(places)) {
-    const p = FILMS_POSES[nom] ??= projecteur(nom);
+    const p = FILMS_POSES[nom] ??= PROGRAMMES[nom] ? projecteur(nom + "-calme", { programme: PROGRAMMES[nom] }) : projecteur(nom);
     if (p.toile.parentNode !== e) e.append(p.toile);
     p.jouer();
   }
