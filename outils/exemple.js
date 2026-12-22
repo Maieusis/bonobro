@@ -1,5 +1,8 @@
 /* Seulement pour la page d'essai : remplit l'appli avec plusieurs semaines inventées. Jamais chargé par la vraie appli. */
 window.APERCU = true;
+/* De quoi tout acheter dans la boutique, même avec des données déjà enregistrées. Rien n'est écrit dans le téléphone, et les achats font bien baisser le total. */
+const BANANES_ESSAI = 10000;
+solde = () => { const b = boutique(); return BANANES_ESSAI + gagnees() - ARTICLES.reduce((t, a) => t + (b.achats.includes(a.id) ? a.prix : 0), 0) - (b.coffret ? PRIX_COFFRET : 0); };
 async function remplirExemple() {
   const j = aujourdhui(), l0 = lundiDe(j), seances = [];
   const M = { Push: ["developpe-couche", "developpe-incline-halteres", "poulie-vis-a-vis", "dips"], Pull: ["rowing-barre", "tirage-vertical", "tractions", "face-pull"], Jambes: ["squat", "presse", "leg-curl", "mollets-debout"], "Épaules": ["developpe-militaire", "elevations-laterales", "oiseau"], Bras: ["curl-barre", "triceps-corde", "curl-marteau"] };
