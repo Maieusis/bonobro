@@ -37,7 +37,7 @@ ECRANS.creer = () => {
       <label class="${autre ? "pris" : ""}">${autre ? net(lireDate(date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })) : icone("calendrier")}<input type="date" data-s="dateCreer" value="${date}" aria-label="Choisir une autre date"></label></div>
     ${date > j ? `<label class="inter toutes-semaines"><span><b>Tous les ${jour}s</b></span><input type="checkbox" role="switch" data-s="repeter" ${repete ? "checked" : ""}></label>` : ""}
     ${modele ? `<ul class="apercu">${modele.exos.map((x) => `<li>${net(exo(x).nom)}</li>`).join("")}</ul><div class="pied"><button class="grand" data-a="confirmerModele">${date > j ? `Prévoir pour ${quand(date).toLowerCase()}` : "C'est parti"}</button></div>` : `
-    ${types.length ? `<h2 class="sous-titre">Mes séances</h2><ul class="departs">${types.map(carteModele).join("")}</ul>` : ""}
+    ${types.length ? `<h2 class="sous-titre">Mes séances préenregistrées</h2><ul class="departs">${types.map(carteModele).join("")}</ul>` : ""}
     ${types.length || rec.length ? "" : `<section class="vide-page">${vivant("chimp")}<h2>On fait quoi ?</h2><p>Touche les exercices que tu fais. C'est tout.</p></section>`}
     ${rec.length ? `<h2 class="sous-titre second">Refaire une séance récente</h2><ul class="bloc-liste">${rec.map((m, i) => rangModele(m, i + types.length)).join("")}</ul>` : ""}
     <div class="pied"><button class="grand choisir" data-a="choisirSeance">${icone("plus")} Choisir mes exercices</button></div>`}`;
