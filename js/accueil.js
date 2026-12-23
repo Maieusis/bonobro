@@ -18,7 +18,7 @@ ECRANS.accueil = () => {
 
 function semaineHtml() {
   const j = aujourdhui();
-  return `<div class="nav-semaine"><span><h2>${jourMois(semaineVue)}<br>au ${jourMois(plusJours(semaineVue, 6))}</h2>${semaineVue !== lundiDe(j) ? `<button class="auj-lien" data-a="revenir">Auj.</button>` : ""}</span><div>
+  return `<div class="nav-semaine"><span><h2>${jourMois(semaineVue)}<br>au ${jourMois(plusJours(semaineVue, 6))}</h2></span><div>${semaineVue !== lundiDe(j) ? `<button class="auj-lien" data-a="revenir">Auj.</button>` : ""}
       <button class="rond" data-a="semaine" data-v="-7" aria-label="Semaine d'avant">${icone("retour")}</button><button class="rond" data-a="semaine" data-v="7" aria-label="Semaine d'après">${icone("suivant")}</button></div></div>
     <div class="sept">${JOURS.map((n, i) => {
       const d = plusJours(semaineVue, i), l = seancesDe(d), s = l.find((x) => !x.validee) || l.at(-1), e = s && etatSeance(s), noms = s ? nomCourt(s, D.exos) : [];
@@ -30,11 +30,11 @@ function semaineHtml() {
 }
 function detailJour(d) {
   const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos), gagnes = parisGagnes(toutesSeances(), D.exos, j);
-  if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Jour de repos. Tu avais fait une séance ? Ajoute-la." : toutesSeances().length ? "Rien de prévu. Ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
+  if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Si tu t'es entraîné ce jour-là, ajoute ta séance." : toutesSeances().length ? "Rien de prévu, touche ici pour ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
   return l.map((s) => {
     const e = etatSeance(s), records = battus.filter((r) => r.seance === s.id), gain = bananesDe(s, battus) + (gagnes.has(s.id) ? BANANES_PARI : 0);
     const texte = records.length ? `Record : ${exo(records[0].exo).nom}, ${nombre(records[0].charge)} kg` : (e === "fait" ? lignesFaites(s) : s.exos).map((x) => exo(x.exo).nom).join(", ");
-    return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Pas faite. Tu peux la remettre quand tu veux." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
+    return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Tu ne l'as pas faite, tu peux la remettre." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
   }).join("");
 }
 const majSemaine = () => { $("#semaine-dedans").innerHTML = semaineHtml(); };
@@ -59,7 +59,7 @@ ACTIONS.validerOubliee = (b) => validerSeance(D.seances.get(b.dataset.v));
 function sageHtml() {
   const l = lectures(toutesSeances(), D.exos, aujourdhui()), pari = paris(toutesSeances(), D.exos, aujourdhui()).at(-1);
   if (pari?.lundi === lundiDe(aujourdhui())) l.unshift(motDuPari(pari));
-  const m = l.length ? l[motVu % l.length] : { titre: "Bienvenue", texte: "Fais ta première séance. Je te dirai ce que j'y vois." };
+  const m = l.length ? l[motVu % l.length] : { titre: "Bienvenue", texte: "Fais ta première séance et je te dirai ce que j'en pense." };
   return `<span class="dit"><b>${net(m.titre)}</b><span>${net(m.texte)}</span></span>${m.ligne ? miniLigne(m.ligne) : m.barres ? miniBarres(m.barres) : ""}
     ${l.length > 1 ? `<span class="pages" aria-hidden="true">${l.map((_, i) => `<i class="${i === motVu % l.length ? "ici" : ""}"></i>`).join("")}</span>` : ""}<span class="cadre-orang">${vivant("orang")}</span>`;
 }

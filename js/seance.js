@@ -19,12 +19,13 @@ ECRANS.seance = (id) => {
   const s = D.seances.get(id);
   if (!s) return null;
   const n = s.exos.length, futur = s.date > aujourdhui();
-  return `${tete(nomSeance(s, D.exos), quand(s.date), `<button class="rond" data-a="menuSeance" aria-label="Autres actions">${icone("menu")}</button>`)}
-    ${s.validee ? bilanHtml(s) : ""}
+  return `${tete(nomSeance(s, D.exos), s.validee ? quand(s.date) : "", `<button class="rond" data-a="menuSeance" aria-label="Autres actions">${icone("menu")}</button>`)}
+    ${s.validee ? bilanHtml(s) : choixJour(s.date)}
     <ul class="lignes" data-tri="seance">${s.exos.map((l) => ligneHtml(l, s)).join("")}</ul>
     <button class="ajouter" data-a="ajouterExos">${icone("plus")} Ajouter ${n ? "un exercice" : "des exercices"}</button>
     ${suggestionType(s)}${futur ? suiteSerie(s) : ""}
-    ${!n || s.validee ? "" : futur ? `<div class="pied"><button class="grand creux" data-a="avancer">La faire aujourd'hui</button></div>`
+    ${s.brouillon && !s.serie ? `<label class="inter toutes-semaines"><span><b>Tous les ${lireDate(s.date).toLocaleDateString("fr-FR", { weekday: "long" })}s</b><small>La même séance chaque semaine</small></span><input type="checkbox" role="switch" data-s="repeter" ${s.repete ? "checked" : ""}></label>` : ""}
+    ${!n || s.validee ? "" : s.brouillon ? `<div class="pied"><button class="grand" data-a="prevoir">Prévoir pour ${jourEntier(s.date)}</button></div>` : futur ? `<div class="pied"><button class="grand creux" data-a="avancer">La faire aujourd'hui</button></div>`
       : `<div class="pied"><button class="grand" data-a="valider">Valider ma séance <span class="gain-bouton" id="gain">+${gainPrevu(s)}${banane()}</span></button></div>`}`;
 };
 const tete = (titre, sous, droite = "") => `<header class="tete"><button class="rond" data-a="retour" aria-label="Retour">${icone("retour")}</button><div><h1>${net(titre)}</h1>${sous ? `<p>${sous}</p>` : ""}</div>${droite}</header>`;
@@ -123,16 +124,16 @@ TRIS.seance = (ordre) => { const s = seanceCourante(); s.exos = ranger(s.exos, o
 
 const menu = (titre, html) => ouvrirFeuille(() => `${enteteFeuille(titre)}<div class="menu">${html}</div>`, { titre });
 ACTIONS.menuSeance = () => {
-  const s = seanceCourante(), max = s.validee ? `max="${aujourdhui()}"` : "";
+  const s = seanceCourante();
   menu(nomSeance(s, D.exos), `
-    <label>${icone("calendrier")} Changer la date<input type="date" data-s="dateSeance" value="${s.date}" ${max}></label>
+    ${s.validee ? `<label>${icone("calendrier")} Changer la date<input type="date" data-s="dateSeance" value="${s.date}" max="${aujourdhui()}"></label>` : ""}
     <button data-a="renommer">${icone("crayon")} Lui donner un nom</button>
     ${s.exos.length ? `<button data-a="refaire">${icone("copier")} La refaire un autre jour</button>` : ""}
     ${s.validee ? `<button data-a="rouvrir">${icone("retour")} Annuler la validation</button>` : ""}
     <button class="danger" data-a="supprimerSeance">${icone("corbeille")} Supprimer cette séance</button>`);
 };
 ACTIONS.rouvrir = async () => { const s = seanceCourante(); s.validee = false; for (const l of s.exos) l.fait = false; await garder("seances", s); await fermerFeuille(); dessiner(); };
-ACTIONS.refaire = async () => { const s = seanceCourante(); await fermerFeuille(); preparer({ modele: { titre: nomSeance(s, D.exos), nom: s.nom, type: s.type, exos: s.exos.map((l) => l.exo) } }); };
+ACTIONS.refaire = async () => { const s = seanceCourante(); await fermerFeuille(); ouvrirSeance({ nom: s.nom, type: s.type, exos: s.exos.map((l) => l.exo) }, plusJours(aujourdhui(), 1)); };
 ACTIONS.supprimerSeance = async () => {
   const s = seanceCourante(), suivantes = s.serie && !estFaite(s) ? toutesSeances().filter((x) => x.serie === s.serie && x.date > s.date && !estFaite(x)) : [];
   if (feuilles.length) await fermerFeuille();

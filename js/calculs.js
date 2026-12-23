@@ -121,8 +121,8 @@ function paris(seances, exos, jour) {
 const parisGagnes = (seances, exos, jour) => new Map(paris(seances, exos, jour).filter((p) => p.gagnante).map((p) => [p.gagnante.id, p]));
 function motDuPari(p) {
   const [au, le] = PARI_MUSCLE[p.groupe] || [], n = EN_LETTRES[p.but];
-  if (p.gagnante) return { titre: "Pari gagné", texte: `${{ seances: `${n?.[0].toUpperCase()}${n?.slice(1)} séances cette semaine`, muscle: `Tu as bossé ${le}`, record: "Tu as battu un record" }[p.type]}. Je te dois ${BANANES_PARI} bananes, les voilà.` };
-  return { titre: `${BANANES_PARI} bananes`, texte: { seances: `que tu fais pas ${n} séances cette semaine.${p.fait ? ` Tu en es à ${EN_LETTRES[p.fait]}.` : ""}`, muscle: `que tu touches pas ${au} cette semaine.`, record: "que tu bats aucun record cette semaine." }[p.type] };
+  if (p.gagnante) return { titre: "Pari gagné", texte: `${{ seances: `${n?.[0].toUpperCase()}${n?.slice(1)} séances cette semaine`, muscle: `Tu as bossé ${le}`, record: "Tu as battu un record" }[p.type]}, voilà tes ${BANANES_PARI} bananes.` };
+  return { titre: "Je parie", texte: `${BANANES_PARI} bananes ` + { seances: `que tu fais pas ${n} séances cette semaine.${p.fait ? ` Tu en es à ${EN_LETTRES[p.fait]}.` : ""}`, muscle: `que tu touches pas ${au} cette semaine.`, record: "que tu bats aucun record cette semaine." }[p.type] };
 }
 
 function gradeDe(total) {
@@ -238,23 +238,23 @@ function lectures(seances, exos, jour) {
     r.push({ id: "montee", titre: `+${nombre(montee.gain)} kg`, texte: `${montee.nom}, en ${n >= 2 ? `${EN_LETTRES[n] || n} semaines` : `${j} jours`}.`, ligne: montee.pts.map((p) => p.y), vers: "exo-" + montee.id });
   }
   const record = relireRecords(faites, exos).battus.filter((b) => joursEntre(b.date, jour) <= 7 && b.exo !== montee?.id).at(-1);
-  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record : ${exos.get(record.exo)?.nom || "exercice"}.`, vers: "exo-" + record.exo });
+  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record sur cet exercice : ${exos.get(record.exo)?.nom || "exercice"}.`, vers: "exo-" + record.exo });
   const palier = suivis.map((x) => ({ ...x, ...palierDe(x.id, faites, exos, jour) })).find((x) => x.y && joursEntre(x.pts.at(-1).date, jour) <= 14);
-  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `${palier.nom} : trois séances solides à ${nombre(palier.y)} kg.`, vers: "exo-" + palier.id });
+  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `${palier.nom} : tu as tenu ${nombre(palier.y)} kg trois séances de suite.`, vers: "exo-" + palier.id });
   const travail = dernierTravail(faites, exos);
   const repose = GROUPES.filter((g) => travail[g.id]?.fois >= 2 && g.id !== "cardio").map((g) => ({ g, j: joursEntre(travail[g.id].date, jour) })).filter((x) => x.j >= 6 && x.j <= 60).sort((a, b) => b.j - a.j)[0];
   if (repose) {
     const prevue = seances.filter((s) => s.date >= jour && !estFaite(s) && groupesSeance(s, exos)[0]?.id === repose.g.id).sort(parOrdre)[0];
-    r.push({ id: "repos", titre: `${repose.g.nom} : ${repose.j} jours`, texte: prevue ? `Bien reposé. Ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe à pic.` : "Bien reposé. C'est prêt quand tu veux." });
+    r.push({ id: "repos", titre: `${repose.g.nom} : ${repose.j} jours`, texte: prevue ? `sans les travailler, ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe bien.` : "sans les travailler, tu peux y retourner quand tu veux." });
   }
   const suite = semainesDaffilee(faites, jour);
-  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "d'affilée avec au moins une séance. Solide." });
+  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "d'affilée avec au moins une séance, continue comme ça." });
   const jours = [0, 0, 0, 0, 0, 0, 0];
   for (const s of faites) jours[(lireDate(s.date).getDay() + 6) % 7]++;
   const m = Math.max(...jours);
   if (faites.length >= 6 && jours.filter((x) => x === m).length === 1 && m / faites.length >= .3)
-    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour : ${m} séances sur ${faites.length}.`, barres: jours });
-  if (!r.length) r.push({ id: "debut", titre: "Bon début", texte: "Encore une séance ou deux, et j'aurai des choses à te dire." });
+    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour préféré, avec ${m} séances sur ${faites.length}.`, barres: jours });
+  if (!r.length) r.push({ id: "debut", titre: "Bon début", texte: "Encore une séance ou deux et j'aurai des choses à te dire." });
   return r;
 }
 

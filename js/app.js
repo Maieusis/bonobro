@@ -53,8 +53,8 @@ document.addEventListener("click", (e) => { const b = e.target.closest("[data-pa
 
 /* Une séance restée vide ne sert à rien : elle disparaît quand on la quitte */
 function menage() {
-  const ici = adresse()[1];
-  for (const s of toutesSeances()) if (!s.exos.length && s.id !== ici) effacer("seances", s.id);
+  const [ecran, ici] = adresse(), parti = ecran === "creer" || ONGLETS.some((o) => o.id === ecran);
+  for (const s of [...D.seances.values()]) if (s.id !== ici) { if (!s.exos.length) effacer("seances", s.id); else if (s.brouillon && parti) laisserBrouillon(s); }
 }
 
 let jourAffiche = aujourdhui();
@@ -62,7 +62,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && jourAffiche !== aujourdhui() && !feuilles.length) { jourAffiche = aujourdhui(); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; dessiner(); }
 });
 if (canal) canal.onmessage = async () => { await charger(); colorer(); if (!feuilles.length && document.activeElement?.tagName !== "INPUT") dessiner(); };
-addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas pu enregistrer. Vérifie qu'il reste de la place."));
+addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas pu enregistrer, vérifie qu'il reste de la place."));
 
 (async () => {
   history.replaceState({}, "");

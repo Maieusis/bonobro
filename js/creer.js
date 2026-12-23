@@ -1,9 +1,9 @@
 /* Créer une séance : il touche une séance qu'il a enregistrée, ou il choisit ses exercices. C'est tout.
-   Le jour est déjà sur aujourd'hui. Le changer suffit pour planifier. */
+   Le jour est déjà sur aujourd'hui, et se change dans la séance. */
 let creation = null;
 const SEMAINES_REPETEES = 12;
 
-function preparer({ date = aujourdhui(), modele = null } = {}) { creation = { date, modele, repete: false }; aller("creer"); }
+function preparer({ date = aujourdhui() } = {}) { creation = { date }; aller("creer"); }
 ACTIONS.preparer = (b) => preparer({ date: b.dataset.v });
 /* Le + du menu : la séance est pour aujourd'hui, ou pour le jour qu'il regarde dans le calendrier */
 ACTIONS.creerIci = () => {
@@ -34,45 +34,70 @@ const carteModele = (m, i) => `<li><button data-a="prendreModele" data-v="${i}">
 const rangModele = (m, i) => `<li><button data-a="prendreModele" data-v="${i}">${vignetteHtml(musclesDe(m.exos), true)}<b>${net(m.titre)}</b><small>${quandCourt(m.quand)}</small></button></li>`;
 
 ECRANS.creer = () => {
-  creation ??= { date: aujourdhui(), modele: null, repete: false };
-  const { date, modele, repete } = creation, j = aujourdhui(), hier = plusJours(j, -1), demain = plusJours(j, 1), autre = ![hier, j, demain].includes(date);
-  const types = mesTypes(), rec = recentes(), encours = modele ? [] : seancesDe(date).filter((s) => !s.validee), jour = lireDate(date).toLocaleDateString("fr-FR", { weekday: "long" });
-  return `${tete(modele ? modele.titre : date > j ? "Prévoir une séance" : "Créer une séance")}
-    <div class="quel-jour" role="group" aria-label="Quel jour">${[[hier, "Hier"], [j, "Aujourd'hui"], [demain, "Demain"]].map(([d, t]) => `<button data-a="jourCreer" data-v="${d}" aria-pressed="${d === date}">${t}</button>`).join("")}
-      <label class="${autre ? "pris" : ""}">${autre ? net(lireDate(date).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" })) : icone("calendrier")}<input type="date" data-s="dateCreer" value="${date}" aria-label="Choisir une autre date"></label></div>
-    ${date > j ? `<label class="inter toutes-semaines"><span><b>Tous les ${jour}s</b></span><input type="checkbox" role="switch" data-s="repeter" ${repete ? "checked" : ""}></label>` : ""}
-    ${modele ? `<ul class="apercu">${modele.exos.map((x) => `<li>${net(exo(x).nom)}</li>`).join("")}</ul><div class="pied"><button class="grand" data-a="confirmerModele">${date > j ? `Prévoir pour ${quand(date).toLowerCase()}` : "C'est parti"}</button></div>` : `
+  creation ??= { date: aujourdhui() };
+  const { date } = creation, j = aujourdhui(), types = mesTypes(), rec = recentes(), encours = seancesDe(date).filter((s) => !s.validee);
+  return `${tete(date > j ? "Prévoir une séance" : "Créer une séance", date === j ? "" : quand(date))}
     ${encours.length ? `<h2 class="sous-titre">${date < j ? "Pas encore validée" : date > j ? "Déjà prévue" : "Ta séance du jour"}</h2>${encours.map((s) => carteSeance(s)).join("")}` : ""}
     ${types.length ? `<h2 class="sous-titre">Mes séances préenregistrées</h2><ul class="departs">${types.map(carteModele).join("")}</ul>` : ""}
-    ${types.length || rec.length ? "" : `<section class="vide-page">${vivant("chimp")}<h2>On fait quoi ?</h2><p>Touche les exercices que tu fais. C'est tout.</p></section>`}
+    ${types.length || rec.length ? "" : `<section class="vide-page">${vivant("chimp")}<h2>On fait quoi ?</h2><p>Touche les exercices que tu fais, c'est tout.</p></section>`}
     ${rec.length ? `<h2 class="sous-titre second">Refaire une séance récente</h2><ul class="bloc-liste">${rec.map((m, i) => rangModele(m, i + types.length)).join("")}</ul>` : ""}
-    <div class="pied"><button class="grand doux" data-a="ecrireSeance">${icone("crayon")} Écrire</button><button class="grand choisir" data-a="choisirSeance">Choisir mes exercices</button></div>`}`;
+    <div class="pied"><button class="grand doux" data-a="ecrireSeance">${icone("crayon")} Écrire</button><button class="grand choisir" data-a="choisirSeance">Choisir mes exercices</button></div>`;
 };
-ACTIONS.jourCreer = (b) => { creation.date = b.dataset.v; if (creation.date <= aujourdhui()) creation.repete = false; dessiner(); };
-SAISIES.dateCreer = (i) => { if (i.value) { creation.date = i.value; if (creation.date <= aujourdhui()) creation.repete = false; dessiner(); } };
-SAISIES.repeter = (i) => { creation.repete = i.checked; };
-ACTIONS.prendreModele = (b) => creerSeance(modeles()[b.dataset.v]);
-ACTIONS.confirmerModele = () => creerSeance(creation.modele);
+ACTIONS.prendreModele = (b) => ouvrirSeance(modeles()[b.dataset.v], creation.date, true);
 async function composer(ecrire) {
-  const futur = creation.date > aujourdhui(), r = await choisirExos({ titre: "Mes exercices", bouton: futur ? "Prévoir" : "C'est bon", ecrire });
-  if (r?.ids.length) creerSeance({ exos: r.ids, chiffres: r.chiffres, nom: "", type: null });
+  const { date } = creation, r = await choisirExos({ titre: "Mes exercices", bouton: "C'est bon", ecrire });
+  if (r?.ids.length) ouvrirSeance({ exos: r.ids, chiffres: r.chiffres }, date, true);
 }
 ACTIONS.choisirSeance = () => composer(false);
 ACTIONS.ecrireSeance = () => composer(true);
-async function creerSeance(m) {
-  const { date, repete } = creation, j = aujourdhui();
-  const faire = (d, serie) => nouvelleSeance(d, m.exos.map((x) => nouvelleLigne(x, m.chiffres?.[x])), { nom: m.nom || "", type: m.type || null, ...(serie && { serie }) }), l = [faire(date)];
+/* La séance choisie s'ouvre. Pour aujourd'hui ou un jour passé, elle attend d'être validée. Pour plus tard, d'être confirmée. */
+async function ouvrirSeance(m, date, remplacer) {
+  const s = nouvelleSeance(date, m.exos.map((x) => nouvelleLigne(x, m.chiffres?.[x])), { nom: m.nom || "", type: m.type || null, ...(date > aujourdhui() && { brouillon: true }) });
+  await garder("seances", s);
+  ligneOuverte = null;
+  aller("seance-" + s.id, remplacer);
+}
+
+/* Le jour de la séance, tout en haut, modifiable d'un geste tant qu'elle n'est pas validée */
+function choixJour(date) {
+  const j = aujourdhui(), hier = plusJours(j, -1), demain = plusJours(j, 1), autre = ![hier, j, demain].includes(date);
+  return `<div class="quel-jour" role="group" aria-label="Quel jour">${[[hier, "Hier"], [j, "Aujourd'hui"], [demain, "Demain"]].map(([d, t]) => `<button data-a="jourSeance" data-v="${d}" aria-pressed="${d === date}">${t}</button>`).join("")}
+      <label class="${autre ? "pris" : ""}">${autre ? net(jourBref(date)) : icone("calendrier")}<input type="date" data-s="jourSeance" value="${date}" aria-label="Choisir une autre date"></label></div>`;
+}
+const jourBref = (d) => lireDate(d).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric" });
+const jourEntier = (d) => d === plusJours(aujourdhui(), 1) ? "demain" : premier(lireDate(d).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric" }));
+ACTIONS.jourSeance = (b) => changerJour(b.dataset.v);
+SAISIES.jourSeance = (i) => { if (i.value) changerJour(i.value); };
+async function changerJour(d) {
+  const s = seanceCourante(), avant = s.date, j = aujourdhui();
+  if (d === avant) return;
+  const prevue = !s.brouillon && avant > j;
+  s.date = d;
+  if (d <= j) { delete s.brouillon; delete s.origine; delete s.repete; }
+  else if (!prevue && !s.brouillon) { s.brouillon = true; s.origine = avant; }
+  await garder("seances", s);
+  dessiner();
+  if (prevue) dire(`Séance déplacée : ${quand(d).toLowerCase()}.`, () => garder("seances", Object.assign(s, { date: avant })));
+}
+SAISIES.repeter = (i) => { const s = seanceCourante(); s.repete = i.checked; garder("seances", s); };
+ACTIONS.prevoir = async () => {
+  const s = seanceCourante(), avant = copie(s), l = [s], jour = lireDate(s.date).toLocaleDateString("fr-FR", { weekday: "long" }), repete = s.repete;
+  for (const c of ["brouillon", "origine", "repete"]) delete s[c];
   if (repete) {
-    const pris = new Set(toutesSeances().filter((s) => s.exos.length).map((s) => s.date));
-    l[0].serie = l[0].id;
-    for (let i = 1; i < SEMAINES_REPETEES; i++) { const d = plusJours(date, 7 * i); if (!pris.has(d)) l.push(faire(d, l[0].id)); }
+    const pris = new Set(toutesSeances().filter((x) => x.exos.length).map((x) => x.date));
+    s.serie = s.id;
+    for (let i = 1; i < SEMAINES_REPETEES; i++) { const d = plusJours(s.date, 7 * i); if (!pris.has(d)) l.push(nouvelleSeance(d, s.exos.map((x) => ({ ...x, k: nouvelId() })), { nom: s.nom, type: s.type, serie: s.id })); }
   }
-  await ecrire(l.map((s) => ["seances", "put", s]));
-  creation = null; ligneOuverte = null;
-  if (date <= j) return aller("seance-" + l[0].id, true);
-  semaineVue = lundiVu = lundiDe(date); jourVu = jourChoisi = date; moisVu = date.slice(0, 7);
+  await ecrire(l.map((x) => ["seances", "put", x]));
+  semaineVue = lundiVu = lundiDe(s.date); jourVu = jourChoisi = s.date; moisVu = s.date.slice(0, 7);
   retour();
-  dire(repete ? `${nomSeance(l[0], D.exos)}, tous les ${lireDate(date).toLocaleDateString("fr-FR", { weekday: "long" })}s.` : `${nomSeance(l[0], D.exos)}, c'est prévu pour ${quand(date).toLowerCase()}.`, () => ecrire(l.map((s) => ["seances", "delete", s.id])));
+  dire(repete ? `${nomSeance(s, D.exos)}, tous les ${jour}s.` : `${nomSeance(s, D.exos)}, c'est prévu pour ${jourEntier(s.date)}.`, async () => { await ecrire(l.map((x) => ["seances", "delete", x.id])); await garder("seances", avant); aller("seance-" + avant.id); });
+};
+/* Il part sans confirmer : une séance déjà commencée revient à son jour, une autre s'efface et peut être reprise */
+function laisserBrouillon(s) {
+  if (s.origine) { const n = { ...s, date: s.origine }; for (const c of ["brouillon", "origine", "repete"]) delete n[c]; return garder("seances", n); }
+  effacer("seances", s.id);
+  dire("Cette séance n'est pas prévue, tu ne l'as pas confirmée.", async () => { await garder("seances", s); aller("seance-" + s.id); });
 }
 
 /* Une séance prévue chaque semaine : un changement peut passer aux suivantes */

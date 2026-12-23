@@ -46,14 +46,14 @@ ACTIONS.supprimerExo = () => {
   const e = D.exos.get(adresse()[1]);
   garder("exercices", { ...e, masque: true });
   retour();
-  dire("Exercice retiré. Tes anciennes séances le gardent.", () => garder("exercices", { ...e, masque: false }));
+  dire("L'exercice est retiré de la liste, mais il reste dans tes anciennes séances.", () => garder("exercices", { ...e, masque: false }));
 };
 
 /* Ses séances enregistrées : « Push », « Haut du corps »... */
 const listeTypes = () => {
   const types = [...D.types.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}">${vignetteHtml(musclesDe(t.exos))}<span><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · ${quandCourt(d.date)}` : ""}</small></span>${icone("suivant")}</button></li>`; }).join("")}</ul>`
-    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Garde ici celles que tu refais souvent, comme « Push » ou « Haut du corps ». Tu les relanceras en un geste.</p></section>`}
+    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Garde ici celles que tu refais souvent, comme « Push » ou « Haut du corps », pour les relancer en un geste.</p></section>`}
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };
 ACTIONS.creerType = async () => {
@@ -85,10 +85,10 @@ ACTIONS.menuType = () => menu(typeCourant().nom, `<button data-a="renommerType">
 ACTIONS.retirerType = (b) => changerType({ exos: typeCourant().exos.filter((x) => x !== b.dataset.v) }, "Exercice retiré.");
 ACTIONS.ajouterType = async () => { const t = typeCourant(), r = await choisirExos({ deja: t.exos, avecChiffres: false }); if (r) changerType({ exos: [...new Set([...t.exos, ...r.ids])] }); };
 ACTIONS.renommerType = async () => { await fermerFeuille(); const nom = await demanderNom("Nom de cette séance", typeCourant().nom); if (nom) changerType({ nom }); };
-ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuille(); effacer("types", t.id); retour(); dire("Séance supprimée. Ton historique ne change pas.", () => garder("types", t)); };
+ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuille(); effacer("types", t.id); retour(); dire("La séance est supprimée, mais ton historique ne change pas.", () => garder("types", t)); };
 ACTIONS.lancerType = async () => {
   const t = typeCourant(), s = nouvelleSeance(aujourdhui(), t.exos.map((x) => nouvelleLigne(x)), { nom: t.nom, type: t.id });
   await garder("seances", s);
   aller("seance-" + s.id);
 };
-ACTIONS.planifierType = () => { const t = typeCourant(); preparer({ date: plusJours(aujourdhui(), 1), modele: { titre: t.nom, exos: t.exos, nom: t.nom, type: t.id } }); };
+ACTIONS.planifierType = () => { const t = typeCourant(); ouvrirSeance({ exos: t.exos, nom: t.nom, type: t.id }, plusJours(aujourdhui(), 1)); };

@@ -81,7 +81,8 @@ const garder = (table, objet) => ecrire([[table, "put", objet]]);
 const effacer = (table, id) => ecrire([[table, "delete", id]]);
 
 const nouvelId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-const toutesSeances = () => [...D.seances.values()];
+/* Un brouillon est une séance pour plus tard qu'il n'a pas encore confirmée : elle ne compte nulle part */
+const toutesSeances = () => [...D.seances.values()].filter((s) => !s.brouillon);
 
 /* Réglages : de petites valeurs rangées par nom */
 const reglage = (id, defaut) => D.reglages.get(id)?.valeur ?? defaut;
