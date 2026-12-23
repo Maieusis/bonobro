@@ -74,7 +74,7 @@ addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas
   menage();
   if (reglage("brouillon", null)) effacer("reglages", "brouillon"); // reste d'une ancienne version
   dessiner();
-  if (reglage("intro", false)) setTimeout(saluer, 900); else introduction();
+  if (!reglage("intro", false)) introduction(); else if (!reglage("guide", false)) setTimeout(guider, 700); else setTimeout(saluer, 900);
   navigator.storage?.persist?.()?.catch?.(() => {});
   if ("serviceWorker" in navigator && !window.APERCU) {
     try {

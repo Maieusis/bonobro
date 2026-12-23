@@ -31,7 +31,7 @@ ECRANS.reglages = () => {
       ${partageable() ? `<button class="lien" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
       <label class="lien">Récupérer une sauvegarde<input id="fichier" type="file" accept=".json,.txt,application/json,text/plain" class="cache"></label></section>
     <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}${interrupteur("animations", "Les animations", "Les singes bougent et l'appli aussi", true)}${interrupteur("cris", "Les cris", "Quand tu valides une séance, et plus fort pour un record", true)}${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}
-      <button class="lien" data-a="revoirIntro">Revoir l'introduction</button>
+      <button class="lien" data-a="revoirIntro">Revoir l'introduction et le guide</button>
       ${caches ? `<button class="lien" data-a="remettreExos">Remettre ${caches >= 2 ? `les ${caches} exercices retirés` : "l'exercice retiré"} dans la liste</button>` : ""}
       ${window.APERCU ? `<button class="lien" data-a="exemple">Remplir avec des données d'exemple</button><button class="lien danger" data-a="toutVider">Repartir de zéro</button>` : ""}</section>`;
 };
