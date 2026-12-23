@@ -2,8 +2,11 @@
 let periode = "mois", muscleVu = null, barreVue = null, pointVu = null, tousMuscles = false;
 const PERIODES = { semaine: "Semaine", mois: "Mois", 3: "3 mois", 6: "6 mois", 12: "1 an", tout: "Tout" };
 const JOURS_PERIODE = { semaine: 7, mois: 30, 3: 91, 6: 182, 12: 365 };
+/* La semaine se lit de deux façons : les 7 derniers jours, qui avancent chaque jour, ou la semaine en cours, depuis lundi */
+const SEMAINES = { glissante: "7 derniers jours", lundi: "Depuis lundi" };
+const depuisLundi = () => periode === "semaine" && reglage("semaineStats", "glissante") === "lundi";
 /* Début de la période, et début de la période d'avant pour comparer ce qui est comparable */
-function bornes(p) { const j = aujourdhui(), n = JOURS_PERIODE[p]; return n ? [plusJours(j, 1 - n), plusJours(j, 1 - 2 * n)] : ["0000-00-00", null]; }
+function bornes(p) { const j = aujourdhui(), n = JOURS_PERIODE[p]; if (p === "semaine" && depuisLundi()) return [lundiDe(j), plusJours(lundiDe(j), -7)]; return n ? [plusJours(j, 1 - n), plusJours(j, 1 - 2 * n)] : ["0000-00-00", null]; }
 const faitesTriees = () => toutesSeances().filter(estFaite).sort(parOrdre);
 const seancesPeriode = () => faitesTriees().filter((s) => s.date >= bornes(periode)[0]);
 
@@ -12,19 +15,21 @@ ECRANS.stats = () => {
   if (!faites.length) return `<section class="vide-page">${corpsHtml({})}<h1>Ton corps, au repos</h1><p>Après ta première séance, les muscles que tu as travaillés s'allumeront ici.</p><button class="grand" data-a="preparer">Créer ma première séance</button></section>`;
   const dans = seancesPeriode(), { meilleurs, battus } = relireRecords(toutesSeances(), D.exos);
   if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
-  return `${bascule(PERIODES, periode, "periode", "Période")}
+  return `${bascule(PERIODES, periode, "periode", "Période")}${periode === "semaine" ? `<div class="deux-semaines">${bascule(SEMAINES, depuisLundi() ? "lundi" : "glissante", "semaineStats", "Quelle semaine")}</div>` : ""}
     <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<p class="combien">${phrasePeriode(dans.length)}</p><div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
-    ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">Pas de séance sur cette période.</p>`}
+    ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">${depuisLundi() ? "Pas encore de séance depuis lundi." : "Pas de séance sur cette période."}</p>`}
     ${sectionRecords(meilleurs)}`;
 };
-const phrasePeriode = (n) => `<b>${pluriel(n, "séance")}</b> ${JOURS_PERIODE[periode] ? `sur les ${{ semaine: "7 derniers jours", mois: "30 derniers jours", 3: "3 derniers mois", 6: "6 derniers mois", 12: "12 derniers mois" }[periode]}` : "depuis le début"}`;
+const phrasePeriode = (n) => `<b>${pluriel(n, "séance")}</b> ${depuisLundi() ? "depuis lundi" : JOURS_PERIODE[periode] ? `sur les ${{ semaine: "7 derniers jours", mois: "30 derniers jours", 3: "3 derniers mois", 6: "6 derniers mois", 12: "12 derniers mois" }[periode]}` : "depuis le début"}`;
 /* Le corps reste en place et change de couleur, le reste est redessiné autour */
-ACTIONS.periode = (b) => {
+ACTIONS.periode = (b) => changerPeriode(() => { periode = b.dataset.v; });
+ACTIONS.semaineStats = (b) => changerPeriode(() => regler1("semaineStats", b.dataset.v));
+function changerPeriode(changer) {
   const corps = $(".grand-corps"), y = scrollY;
-  periode = b.dataset.v; muscleVu = barreVue = null; tousMuscles = false;
+  changer(); muscleVu = barreVue = null; tousMuscles = false;
   dessiner(); scrollTo(0, y);
   if (corps) { $(".grand-corps").replaceWith(corps); corps.getBoundingClientRect(); chauffer(corps, repartition(seancesPeriode(), D.exos).muscles); }
-};
+}
 
 const pourcent = (v, total) => { const p = v / total * 100; return p < 1 ? "moins de 1 %" : `${Math.round(p)} %`; };
 function detailCorps(dans) {
@@ -55,7 +60,8 @@ document.addEventListener("click", (e) => { const v = e.target.closest?.(".grand
 /* Ses bananes au fil du temps : par jour, par semaine ou par mois selon la période */
 function tranches(dans) {
   const j = aujourdhui(), r = [];
-  if (periode === "semaine") for (let i = 6; i >= 0; i--) { const d = plusJours(j, -i); r.push({ de: d, a: d, nom: "DLMMJVS"[lireDate(d).getDay()], long: quand(d) }); }
+  if (depuisLundi()) for (let i = 0; i < 7; i++) { const d = plusJours(lundiDe(j), i); r.push({ de: d, a: d, nom: "LMMJVSD"[i], long: quand(d) }); }
+  else if (periode === "semaine") for (let i = 6; i >= 0; i--) { const d = plusJours(j, -i); r.push({ de: d, a: d, nom: "DLMMJVS"[lireDate(d).getDay()], long: quand(d) }); }
   else if (periode === "mois" || periode === "3") { const n = periode === "mois" ? 5 : 13; for (let i = n - 1; i >= 0; i--) { const d = plusJours(lundiDe(j), -7 * i); r.push({ de: d, a: plusJours(d, 6), nom: n < 6 || i % 3 === 0 ? jourMois(d) : "", long: i ? `Semaine du ${jourMois(d)}` : "Cette semaine" }); } }
   else {
     const m0 = j.slice(0, 7), p = dans[0].date, n = periode === "tout" ? (+j.slice(0, 4) - +p.slice(0, 4)) * 12 + +j.slice(5, 7) - +p.slice(5, 7) + 1 : +periode;
