@@ -2,9 +2,8 @@
 const ONGLETS = [
   { id: "accueil", nom: "Accueil", icone: "accueil" },
   { id: "calendrier", nom: "Calendrier", icone: "calendrier" },
+  { id: "exercices", nom: "Exercices", icone: "exercices" },
   { id: "stats", nom: "Stats", icone: "stats" },
-  { id: "exercices", nom: "Séances & exos", icone: "exercices" },
-  { id: "reglages", nom: "Paramètres", icone: "reglages" },
 ];
 let MANIFESTE = { short_name: "BonoBro", name: "BonoBro" };
 

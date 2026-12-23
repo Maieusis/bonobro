@@ -8,12 +8,11 @@ const etatSeance = (s) => estFaite(s) ? "fait" : s.date < aujourdhui() ? "rate" 
 ECRANS.accueil = () => {
   const j = aujourdhui();
   semaineVue ??= lundiDe(j); jourVu ??= j;
-  return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button id="compte" data-a="mesBananes" aria-label="Mes bananes et la boutique">${banane()}<span>${nombre(solde())}</span></button></header>
+  return `<header class="haut"><h1>${net(MANIFESTE.short_name)}</h1><button class="rond" id="vers-reglages" data-a="aller" data-v="reglages" aria-label="Paramètres">${icone("reglages")}</button><button id="compte" data-a="mesBananes" aria-label="Mes bananes et la boutique">${banane()}<span>${nombre(solde())}</span></button></header>
     ${D.durable ? "" : `<p class="note">Attention, rien n'est enregistré pour l'instant : ce navigateur bloque le stockage.</p>`}
     <section class="carte" id="semaine"><button id="chimp" class="${vexe() ? "vexe" : ""}" data-a="toucherChimp" aria-label="Le chimpanzé aux bananes"><img src="images/chimp-allonge.webp" alt=""></button><div id="semaine-dedans">${semaineHtml()}</div></section>
     ${rappelHtml()}
     <div id="modules"><button class="carte" id="sage" data-a="motSuivant">${sageHtml()}</button>${poidsHtml()}</div>
-    ${actionJour()}
     <p class="anecdote"><b>Le savais-tu ?</b> ${net(anecdote())}</p>`;
 };
 
@@ -27,7 +26,7 @@ function semaineHtml() {
       const dit = !s ? "rien" : `${nomSeance(s, D.exos)}, ${{ fait: "faite", prevu: "prévue", rate: "non faite" }[e]}`;
       return `<button class="${d === j ? "auj" : ""}" data-a="jourVu" data-v="${d}" aria-pressed="${d === jourVu}" aria-label="${dateLongue(d)}, ${net(dit)}"><small>${n} <b>${+d.slice(8)}</b></small><span class="jour ${e || ""} ${noms.length > 1 ? "deux-noms" : ""}">${dessin}<span>${noms.map(net).join("<br>")}</span>${l.length > 1 ? `<em>${l.length}</em>` : ""}</span></button>`;
     }).join("")}</div>
-    ${detailJour(jourVu)}`;
+    ${jourVu === j ? (toutesSeances().some((s) => s.exos.length) ? detailJour(j) : "") + actionJour() : detailJour(jourVu)}`;
 }
 function detailJour(d) {
   const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos), gagnes = parisGagnes(toutesSeances(), D.exos, j);
@@ -90,11 +89,10 @@ function poidsHtml() {
 }
 const majModules = () => { $("#poids").outerHTML = poidsHtml(); };
 
-/* Un seul bouton : créer une séance. S'il en a prévu une aujourd'hui, elle passe devant. */
+/* La séance du jour, si elle attend. Pour en créer une, il y a le + du menu, et un grand bouton la toute première fois. */
 function actionJour() {
   const s = seancesDe(aujourdhui()).find((x) => !x.validee);
-  return `<div class="actions-jour">${s ? `<button class="grand" data-a="aller" data-v="seance-${s.id}">${net(nomSeance(s, D.exos))}, c'est parti</button><button class="grand doux" data-a="preparer" aria-label="Créer une autre séance">${icone("plus")} Créer</button>`
-    : `<button class="grand" data-a="preparer">${icone("plus")} Créer une séance</button>`}</div>`;
+  return !s && toutesSeances().some(estFaite) ? "" : `<div class="actions-jour">${s ? `<button class="grand" data-a="aller" data-v="seance-${s.id}">${net(nomSeance(s, D.exos))}, c'est parti</button>` : `<button class="grand" data-a="preparer">Créer ma première séance</button>`}</div>`;
 }
 
 function lancerBanane() {

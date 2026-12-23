@@ -29,9 +29,10 @@ const calme = { get matches() { return !reglage("animations", true); } };
 /* Le père gorille, de face et de dos. Chaque muscle est une image posée sur le corps au repos :
    plus il a travaillé, plus on la voit. muscles : { biceps: 3, ... } */
 const topMuscles = (muscles, n = 99) => Object.entries(muscles).filter(([m]) => ORDRE_CORPS.includes(m)).sort((a, b) => b[1] - a[1]).slice(0, n);
+/* La courbe creuse l'écart : seuls les muscles vraiment sollicités virent à l'orange franc, sinon tout devient marron */
 function chaleurs(muscles, choisi) {
   const max = Math.max(...topMuscles(muscles).map(([, v]) => v), 0), r = {};
-  for (const m of ORDRE_CORPS) { const v = muscles[m] || 0, c = v ? .12 + .88 * (v / max) ** .8 : 0; r[m] = choisi ? (m === choisi ? Math.max(c, .55) : c * .22) : c; }
+  for (const m of ORDRE_CORPS) { const v = muscles[m] || 0, c = v ? .07 + .93 * (v / max) ** 1.35 : 0; r[m] = choisi ? (m === choisi ? Math.max(c, .55) : c * .22) : c; }
   return r;
 }
 const vueCorps = (c, v, { tout = false, cadre = "" } = {}) => {

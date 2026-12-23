@@ -1,4 +1,4 @@
-/* L'onglet Séances et exercices : ses séances enregistrées, tous les exercices, et la fiche de chacun. */
+/* L'onglet Exercices : ses séances enregistrées, tous les exercices, et la fiche de chacun. */
 let vueExos = "types", filtreEcran = { q: "", groupe: "" };
 
 ECRANS.exercices = () => `<div class="bascule" role="group" aria-label="Affichage"><button data-a="vueExos" data-v="types" aria-pressed="${vueExos === "types"}">Mes séances</button><button data-a="vueExos" data-v="exos" aria-pressed="${vueExos === "exos"}">Exercices</button></div>` + (vueExos === "types" ? listeTypes() : `
@@ -57,7 +57,7 @@ const listeTypes = () => {
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };
 ACTIONS.creerType = async () => {
-  const exos = await choisirExos({ titre: "Ses exercices", bouton: "C'est bon" });
+  const exos = (await choisirExos({ titre: "Ses exercices", bouton: "C'est bon", avecChiffres: false }))?.ids;
   if (!exos?.length) return;
   const nom = await demanderNom("Comment tu l'appelles ?", "", nomSeance({ exos: exos.map((x) => ({ exo: x })) }, D.exos));
   if (nom == null) return;
@@ -83,7 +83,7 @@ async function changerType(plus, texte) {
 TRIS.type = (ordre) => changerType({ exos: ordre });
 ACTIONS.menuType = () => menu(typeCourant().nom, `<button data-a="renommerType">${icone("crayon")} Changer son nom</button><button class="danger" data-a="supprimerType">${icone("corbeille")} Supprimer de mes séances</button>`);
 ACTIONS.retirerType = (b) => changerType({ exos: typeCourant().exos.filter((x) => x !== b.dataset.v) }, "Exercice retiré.");
-ACTIONS.ajouterType = async () => { const t = typeCourant(), ids = await choisirExos({ deja: t.exos }); if (ids) changerType({ exos: [...new Set([...t.exos, ...ids])] }); };
+ACTIONS.ajouterType = async () => { const t = typeCourant(), r = await choisirExos({ deja: t.exos, avecChiffres: false }); if (r) changerType({ exos: [...new Set([...t.exos, ...r.ids])] }); };
 ACTIONS.renommerType = async () => { await fermerFeuille(); const nom = await demanderNom("Nom de cette séance", typeCourant().nom); if (nom) changerType({ nom }); };
 ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuille(); effacer("types", t.id); retour(); dire("Séance supprimée. Ton historique ne change pas.", () => garder("types", t)); };
 ACTIONS.lancerType = async () => {

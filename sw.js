@@ -6,7 +6,7 @@
 const CACHE = "carnet-entrainement-fichiers";
 const FICHIERS = [
   "./", "style.css", "manifest.webmanifest",
-  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/poses.js", "js/film.js", "js/vie.js", "js/boutique.js", "js/intro.js", "js/glisser.js", "js/seance.js",
+  "js/textes.js", "js/bibliotheque.js", "js/calculs.js", "js/comprendre.js", "js/corps.js", "js/donnees.js", "js/outils.js", "js/dessins.js", "js/poses.js", "js/film.js", "js/vie.js", "js/boutique.js", "js/intro.js", "js/glisser.js", "js/seance.js",
   "js/choix.js", "js/creer.js", "js/accueil.js", "js/exercices.js", "js/calendrier.js", "js/stats.js", "js/reglages.js", "js/app.js",
   "films/allonge.webm", "films/jambe.webm", "films/assoit.webm", "films/etire.webm", "films/recouche.webm", "films/banane.webm", "images/chimp-allonge.webp",
   "films/orang.webm", "films/orang-calme.webm", "films/bebes-noel.webm", "films/bebe-banane.webm", "films/bebe-court.webm", "films/bebe-tete.webm",

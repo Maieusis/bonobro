@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, paris, parisGagnes, motDuPari }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, paris, parisGagnes, motDuPari, palierDe, remplacants }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -66,7 +66,7 @@ test("les lectures constatent sans reproche, et rien ne sort sans données", () 
   ok.equal(r[0].titre, "+6 kg"); ok.match(r[0].texte, /trois semaines/);
   ok.ok(!/pas |jamais|manqu|oubli/i.test(r.map((x) => x.titre + x.texte).join()));
   const p = ["2026-12-07", "2026-12-14", "2026-12-21"].map((d) => s(d, [dc(60)]));
-  ok.match(A.lectures(p, exos, "2026-12-22").find((x) => x.id === "palier").titre, /61 kg/);
+  ok.match(A.lectures(p, exos, "2026-12-22").find((x) => x.id === "palier").titre, /62 kg/);
 });
 test("nom court pour les petites cases", () => {
   ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60), l("curl-barre")]), exos), ["Pecs", "Bras"]);
@@ -104,4 +104,22 @@ test("le pari de la semaine se tient, se gagne une seule fois et ne regarde que 
   ok.deepEqual([r.type, !!r.gagnante], ["record", true]);
   // Une séance pas validée ne compte pas
   ok.equal(A.parisGagnes([...avant, ...la.map((x) => ({ ...x, validee: false }))], exos, "2027-01-03").size, 0);
+});
+test("trois séances solides au même poids proposent un peu plus lourd, sinon rien", () => {
+  const h = (...c) => c.map((x, i) => s(A.plusJours("2026-12-01", 3 * i), [typeof x === "number" ? dc(x) : dc(70, x)]));
+  const p = (l, jour = "2026-12-12", e = exos) => A.palierDe("developpe-couche", l, e, jour);
+  ok.deepEqual(p(h(70, 70, 70)), { y: 70, vers: 72 });
+  ok.deepEqual(p(h(60, 70, 70, 70)), { y: 70, vers: 72 });
+  ok.deepEqual(p(h(10, 10, 10)), { y: 10, vers: 11 });
+  ok.equal(p(h(70, 70)), null); ok.equal(p(h(70, 72, 70)), null); ok.equal(p(h(70, 70, { reps: 8 })), null); ok.equal(p(h(70, 70, { series: 3 })), null);
+  ok.equal(p(h(70, 70, 70), "2027-02-01"), null);
+  ok.equal(p(h(70, 70, 70), "2026-12-12", new Map(exos).set("developpe-couche", { ...exos.get("developpe-couche"), pas: 5 })).vers, 75);
+});
+test("machine prise : le même muscle, ses exercices habituels d'abord, jamais un exercice déjà dans la séance", () => {
+  const r = A.remplacants("developpe-couche", [], exos);
+  ok.equal(r.length, 2);
+  for (const e of A.BIBLIOTHEQUE) for (const x of A.remplacants(e.id, [], exos)) ok.ok(x.id !== e.id && A.MUSCLES[x.principaux[0]].groupe === A.MUSCLES[e.principaux[0]].groupe, e.id);
+  const connu = [s("2026-12-01", [l("chest-press", { charge: 55 })])];
+  ok.equal(A.remplacants("developpe-couche", connu, exos)[0].id, "chest-press");
+  ok.ok(!A.remplacants("developpe-couche", connu, exos, ["chest-press"]).some((x) => x.id === "chest-press"));
 });

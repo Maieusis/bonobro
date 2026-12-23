@@ -201,6 +201,30 @@ function courbeDe(id, seances, exos) {
   return r;
 }
 
+/* Trois séances solides au même poids : il est prêt pour un peu plus lourd. Rend ce poids et le suivant, ou null. */
+function palierDe(id, seances, exos, jour) {
+  const e = exos.get(id), d = courbeDe(id, seances, exos).slice(-3);
+  if (e?.mesure !== "charge" || d.length < 3 || joursEntre(d[2].date, jour) > 28) return null;
+  const { y, reps, series } = d[0];
+  return d.every((p) => p.y === y && p.reps >= reps && p.series >= series) ? { y, vers: y + (e.pas || (y < 15 ? 1 : 2)) } : null;
+}
+/* Machine prise : les exercices qui travaillent le même muscle, ceux qu'il fait déjà d'abord, puis les plus proches */
+function remplacants(id, seances, exos, sauf = [], combien = 2) {
+  const e = exos.get(id), fois = comptes(seances);
+  if (!e) return [];
+  const communs = (l, m) => l.filter((x) => m.includes(x)).length, groupe = (x) => MUSCLES[x.principaux[0]]?.groupe;
+  // Un exercice qui fait travailler d'autres muscles en plus ressemble moins à un exercice qui n'en vise qu'un
+  const proche = (x) => { const p = communs(x.principaux, e.principaux), c = communs(x.secondaires, e.secondaires); return (p ? 4 : 0) + x.principaux.includes(e.principaux[0]) + 2 * p + .5 * c - .3 * (x.secondaires.length + e.secondaires.length - 2 * c) - .3 * (x.principaux.length + e.principaux.length - 2 * p) + (x.mesure === e.mesure ? .5 : 0); };
+  return [...exos.values()].filter((x) => x.id !== id && !x.masque && !sauf.includes(x.id) && groupe(x) === groupe(e) && (communs(x.principaux, e.principaux) || proche(x) > 0))
+    .sort((a, b) => !!communs(b.principaux, e.principaux) - !!communs(a.principaux, e.principaux) || !!fois[b.id] - !!fois[a.id] || proche(b) - proche(a) || (fois[b.id] || 0) - (fois[a.id] || 0) || CLASSIQUES.includes(b.id) - CLASSIQUES.includes(a.id)).slice(0, combien);
+}
+/* Combien de fois il a fait chaque exercice */
+function comptes(seances) {
+  const n = {};
+  for (const s of seances) for (const l of lignesFaites(s)) n[l.exo] = (n[l.exo] || 0) + 1;
+  return n;
+}
+
 /* Ce que l'orang-outan lit dans les données. Il constate ou encourage, jamais il ne reproche. */
 const EN_LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
 function lectures(seances, exos, jour) {
@@ -215,8 +239,8 @@ function lectures(seances, exos, jour) {
   }
   const record = relireRecords(faites, exos).battus.filter((b) => joursEntre(b.date, jour) <= 7 && b.exo !== montee?.id).at(-1);
   if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record : ${exos.get(record.exo)?.nom || "exercice"}.`, vers: "exo-" + record.exo });
-  const palier = suivis.find((x) => { const d = x.pts.slice(-3); return joursEntre(d[2].date, jour) <= 14 && d.every((p) => p.y === d[0].y && p.reps >= d[0].reps); });
-  if (palier) { const y = palier.pts.at(-1).y; r.push({ id: "palier", titre: `Prêt pour ${nombre(y + (exos.get(palier.id).pas || 1))} kg ?`, texte: `${palier.nom} : trois séances solides à ${nombre(y)} kg.`, vers: "exo-" + palier.id }); }
+  const palier = suivis.map((x) => ({ ...x, ...palierDe(x.id, faites, exos, jour) })).find((x) => x.y && joursEntre(x.pts.at(-1).date, jour) <= 14);
+  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `${palier.nom} : trois séances solides à ${nombre(palier.y)} kg.`, vers: "exo-" + palier.id });
   const travail = dernierTravail(faites, exos);
   const repose = GROUPES.filter((g) => travail[g.id]?.fois >= 2 && g.id !== "cardio").map((g) => ({ g, j: joursEntre(travail[g.id].date, jour) })).filter((x) => x.j >= 6 && x.j <= 60).sort((a, b) => b.j - a.j)[0];
   if (repose) {

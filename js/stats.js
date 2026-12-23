@@ -13,10 +13,11 @@ ECRANS.stats = () => {
   const dans = seancesPeriode(), { meilleurs, battus } = relireRecords(toutesSeances(), D.exos);
   if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
   return `${bascule(PERIODES, periode, "periode", "Période")}
-    <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
+    <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<p class="combien">${phrasePeriode(dans.length)}</p><div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
     ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">Pas de séance sur cette période.</p>`}
     ${sectionRecords(meilleurs)}`;
 };
+const phrasePeriode = (n) => `<b>${pluriel(n, "séance")}</b> ${JOURS_PERIODE[periode] ? `sur les ${{ semaine: "7 derniers jours", mois: "30 derniers jours", 3: "3 derniers mois", 6: "6 derniers mois", 12: "12 derniers mois" }[periode]}` : "depuis le début"}`;
 /* Le corps reste en place et change de couleur, le reste est redessiné autour */
 ACTIONS.periode = (b) => {
   const corps = $(".grand-corps"), y = scrollY;

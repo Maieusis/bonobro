@@ -50,10 +50,23 @@ function ligneHtml(l, s) {
 const recordAilleurs = (s, id) => relireRecords(toutesSeances().filter((x) => x.id !== s.id), D.exos).meilleurs[id];
 const depasse = (v, rec) => { const c = chargeDe(v); return !!(c && rec && c > rec.charge); };
 function detailLigne(l, e, v, s) {
-  return `<div class="detail"><div class="compteurs">${MESURES[e.mesure].champs.map((c) => compteur(c, v[c], CHAMPS[c].defaut, l.k)).join("")}</div>
+  const passe = toutesSeances().filter((x) => x.id !== s.id && x.date <= s.date), pts = courbeDe(l.exo, passe, D.exos), palier = s.validee ? null : palierDe(l.exo, passe, D.exos, s.date);
+  const places = s.validee ? [] : remplacants(l.exo, passe, D.exos, exosDe(s));
+  return `<div class="detail">${pts.length ? `<button class="dernieres" data-a="aller" data-v="exo-${net(l.exo)}"><span>${dernieresFois(pts, e.mesure)}</span>${icone("suivant")}</button>` : ""}
+    ${palier ? `<button class="palier" data-a="palier" data-de="${palier.y}" data-v="${palier.vers}" ${v.charge === palier.y ? "" : "hidden"}>Passer à ${nombre(palier.vers)} kg</button>` : ""}
+    <div class="compteurs">${MESURES[e.mesure].champs.map((c) => compteur(c, v[c], CHAMPS[c].defaut, l.k)).join("")}</div>
     <p class="alerte-record" ${depasse(v, recordAilleurs(s, l.exo)) ? "" : "hidden"}>${icone("coupe")} Plus lourd que jamais : +${BANANES_RECORD} bananes</p>
-    <div class="deux"><button class="lien" data-a="remplacer">${icone("echanger")} Remplacer</button><button class="lien" data-a="retirer">${icone("corbeille")} Retirer</button></div></div>`;
+    ${places.length ? `<div class="places"><p>Machine prise ? Remplace par</p>${places.map((x) => { const m = memoire(x.id, passe); return `<button data-a="echanger" data-v="${net(x.id)}"><b>${net(x.nom)}</b><small>${m ? chiffresLigne(m, x.mesure).find(Boolean) || "Déjà fait" : "Pas encore fait"}</small></button>`; }).join("")}</div>` : ""}
+    <div class="deux"><button class="lien" data-a="remplacer">${icone("echanger")} ${places.length ? "Un autre exercice" : "Remplacer"}</button><button class="lien" data-a="retirer">${icone("corbeille")} Retirer</button></div></div>`;
 }
+/* Ses dernières fois en une ligne : « 70 kg les trois dernières fois », ou « 65 kg, 67,5 kg puis 70 kg » */
+function dernieresFois(pts, mesure) {
+  const u = SUIVI[mesure][1], d = pts.slice(-3).map((p) => nombre(p.y)), n = d.length, unite = mesure === "corps" && pts.at(-1).y < 2 ? "répétition" : u;
+  if (n === 1) return `<b>${d[0]} ${unite}</b> la dernière fois`;
+  if (d.every((x) => x === d[0])) return `<b>${d[0]} ${unite}</b> les ${EN_LETTRES[n]} dernières fois`;
+  return `Dernières fois : ${d.slice(0, -1).map((x) => `${x} ${u}`).join(", ")} puis <b>${d.at(-1)} ${unite}</b>`;
+}
+ACTIONS.palier = (b) => reglerLigne(b.closest("[data-k]").dataset.k, "charge", +b.dataset.v);
 /* Fige sur la ligne ce qui est affiché, pour que l'historique ne bouge plus ensuite */
 function figer(l, completer) {
   const champs = MESURES[exo(l.exo).mesure].champs, v = valeurs(l, toutesSeances());
@@ -85,21 +98,24 @@ ACTIONS.retirer = (b) => {
 };
 /* Machine prise : on propose les autres exercices du même muscle */
 ACTIONS.remplacer = async (b) => {
-  const [s, l] = ligneDe(b.closest("[data-k]").dataset.k), ancien = l.exo;
-  const ids = await choisirExos({ deja: s.exos.map((x) => x.exo), un: true, groupe: groupeDe(exo(ancien)), titre: "Remplacer par" });
-  if (!ids?.length) return;
-  const n = ligneAjoutee(s, ids[0]);
+  const [s, l] = ligneDe(b.closest("[data-k]").dataset.k);
+  const r = await choisirExos({ deja: s.exos.map((x) => x.exo), un: true, groupe: groupeDe(exo(l.exo)), titre: "Remplacer par" });
+  if (r?.ids.length) mettreALaPlace(s, l, r.ids[0]);
+};
+ACTIONS.echanger = (b) => { const [s, l] = ligneDe(b.closest("[data-k]").dataset.k); mettreALaPlace(s, l, b.dataset.v); };
+async function mettreALaPlace(s, l, id) {
+  const n = ligneAjoutee(s, id), ancien = l.exo;
   s.exos[s.exos.indexOf(l)] = n; ligneOuverte = null;
   await garder("seances", s);
   dessiner();
   dire(`${exo(n.exo).nom} à la place de ${exo(ancien).nom}.`, () => { s.exos[s.exos.indexOf(n)] = l; garder("seances", s); });
-};
+}
 /* Dans une séance déjà validée, un exercice ajouté compte tout de suite */
-function ligneAjoutee(s, id) { const l = nouvelleLigne(id); if (s.validee) { figer(l); l.fait = true; } return l; }
+function ligneAjoutee(s, id, chiffres) { const l = nouvelleLigne(id, chiffres); if (s.validee) { figer(l); l.fait = true; } return l; }
 ACTIONS.ajouterExos = async () => {
-  const s = seanceCourante(), ids = await choisirExos({ deja: s.exos.map((l) => l.exo) });
-  if (!ids) return;
-  s.exos.push(...ids.map((id) => ligneAjoutee(s, id)));
+  const s = seanceCourante(), r = await choisirExos({ deja: s.exos.map((l) => l.exo) });
+  if (!r) return;
+  s.exos.push(...r.ids.map((id) => ligneAjoutee(s, id, r.chiffres[id])));
   await garder("seances", s);
   dessiner();
 };
@@ -181,6 +197,8 @@ function reglerLigne(k, champ, valeur, depuisClavier) {
   for (const i of li.querySelectorAll("input[data-champ]")) if (!(depuisClavier && i.dataset.champ === champ)) i.value = l[i.dataset.champ] != null ? nombre(l[i.dataset.champ]) : "";
   $(".perf", li).textContent = sous || nomsMuscles(e.principaux);
   $(".poids-ligne", li).innerHTML = gros || (e.mesure === "corps" ? "" : "<i>kg</i>");
+  const palier = $(".palier", li);
+  if (palier) palier.hidden = l.charge !== +palier.dataset.de;
   $(".alerte-record", li).hidden = !depasse(l, recordAilleurs(s, l.exo));
   if ($("#gain")) $("#gain").innerHTML = `+${gainPrevu(s)}${banane()}`;
 }
