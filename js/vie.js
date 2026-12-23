@@ -63,7 +63,7 @@ setInterval(() => {
   const c = $("#chimp"), t = Date.now();
   if (!c || document.hidden || feuilles.length) { accueilA = 0; return; }
   accueilA ||= t;
-  if (!aParle || vexe() || $("#bulle") || t - dernierGeste < 2500 || c.getBoundingClientRect().bottom < 90) return;
+  if (!aParle || vexe() || !chimp.allonge() || $("#bulle") || t - dernierGeste < 2500 || c.getBoundingClientRect().bottom < 90) return;
   if (t - motA < (t - accueilA < 9000 ? 15000 : prochainMot)) return;
   parler(piocher(Math.random() < .7 ? TEXTES.chimpanze.ennui : humeur()));
   if (Math.random() < .3) crier(auHasard(["rale", "court"]), .4);

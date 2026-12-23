@@ -3,10 +3,11 @@
 :root, [data-couleur=ivoire] { --film: min(100vw, 480px);
   color-scheme: light;
   /* Les couleurs. vif : ce qui se touche ou ce qui est choisi. Le jaune est réservé aux bananes, l'orange aux muscles.
-     Trois ambiances au choix dans les paramètres : ivoire (celle de départ), foret et prune. */
+     Trois ambiances au choix dans les paramètres : foret (celle de départ), ivoire et prune. */
   --fond: #f1ecdf; --carte: #fffefa; --case: #ebe5d6; --plein: #d5cdb8; --barre: #e2dbc9; --choisi: #fffefa; --etoile: #d08a00; --trait: #1c2a221c;
   --encre: #17251e; --doux: #4d5e55; --muet: #66756b; --vif: #1d4a38; --sur-vif: #fbf7ea; --feuille: #1f7146;
   --banane: #ffc83d; --or: #875700; --fait: #ffc83d; --sur-fait: #2c2003; --rouge: #a93119; --muscle: #ff803a; --muscle-texte: #b0460d;
+  --ciel: #8fbd9d; --ciel-bas: #cfe0c0; --lueur: #fff6d8;
   --bas: env(safe-area-inset-bottom, 0px); --haut: env(safe-area-inset-top, 0px); --nav: calc(66px + var(--bas));
 }
 [data-couleur=foret] {
@@ -14,12 +15,14 @@
   --fond: #0c1f1a; --carte: #17332a; --case: #234539; --plein: #356150; --barre: #112a22; --choisi: #356150; --etoile: #ffc83d; --trait: #ffffff14;
   --encre: #fbf7ea; --doux: #b3c8bb; --muet: #83a092; --vif: #f6eed7; --sur-vif: #14241c; --feuille: #8fdca4;
   --or: #ffc83d; --rouge: #ffa28c; --muscle-texte: #ffa066;
+  --ciel: #1f6148; --ciel-bas: #3b8a66; --lueur: #a8dba0;
 }
 [data-couleur=prune] {
   color-scheme: dark;
   --fond: #241019; --carte: #3a1b29; --case: #4e2738; --plein: #713a51; --barre: #2f1520; --choisi: #713a51; --etoile: #ffc83d; --trait: #ffffff14;
   --encre: #fdf3ea; --doux: #d9b6bf; --muet: #b08c97; --vif: #fbe9dc; --sur-vif: #2c121d; --feuille: #f0a3a8;
   --or: #ffc83d; --rouge: #ffa28c; --muscle-texte: #ffa066;
+  --ciel: #6b2f4b; --ciel-bas: #a65a74; --lueur: #f3b9a4;
 }
 * { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
 html { background: var(--fond); scroll-padding: 70px 0 120px; }
@@ -81,46 +84,50 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .tete > div { flex: 1; } .tete h1 { font-size: 26px; } .tete p { font-size: 14px; line-height: 1.25; color: var(--doux); } .tete .etoile { margin-right: 4px; }
 .titre { padding: 6px 0 2px; }
 
-/* Accueil */
-.haut { height: calc(54px + var(--film) * .262); display: flex; gap: 4px; align-items: flex-start; padding-top: 4px; }
-.haut h1 { font-size: 38px; line-height: 1.1; flex: 1; } .haut > button { position: relative; z-index: 4; }
-#compte { display: flex; align-items: center; gap: 5px; background: var(--carte); border-radius: 99px; padding: 3px 15px 3px 7px; font: 800 26px/1 Titre; height: 46px; } #compte .banane { width: 34px; height: 34px; }
-#semaine { position: relative; padding: 6px 14px 8px; margin: 0; }
-/* Le film du chimpanzé fait toute la largeur. Le bord de la carte, où il est allongé, est à 587 sur 892. */
-#chimp { position: absolute; left: 50%; width: var(--film); margin-left: calc(var(--film) / -2); aspect-ratio: 1364 / 892; top: calc(var(--film) * -.4303); z-index: 3; pointer-events: none; }
-#chimp::before { content: ""; position: absolute; left: 24%; right: 17%; top: 24%; bottom: 35%; pointer-events: auto; }
-#chimp canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; } #chimp canvas.vu { opacity: 1; }
+/* Accueil. Tout se mesure à partir de la largeur de l'écran (--film). */
+.decor { position: absolute; z-index: -2; top: 0; left: 50%; translate: -50%; width: min(100%, 480px); height: calc(14px + var(--haut) + var(--film) * .66 + 40px); background: radial-gradient(circle at 74% 72%, var(--lueur), transparent 52%), linear-gradient(var(--ciel), var(--ciel-bas)); }
+/* Le chimpanzé dépasse de l'écran sur les côtés : sans cette coupe, le téléphone élargirait la page */
+.ecran-accueil { overflow-x: clip; }
+.haut { position: relative; height: calc(var(--film) * .66); display: flex; gap: 4px; align-items: flex-start; padding-top: 4px; }
+.haut h1 { flex: 1; display: grid; font: 800 34px/1 Titre; padding-top: 6px; transition: opacity .2s; white-space: nowrap; } .haut h1 b { font: 900 calc(var(--film) * .385)/.78 Titre; letter-spacing: -.03em; margin: 10px 0 0 -4px; } .haut.parle h1 { opacity: 0; }
+.haut > button { z-index: 4; }
+#compte { position: relative; display: flex; align-items: center; gap: 5px; background: var(--carte); border-radius: 99px; padding: 3px 15px 3px 7px; font: 800 26px/1 Titre; height: 46px; } #compte .banane { width: 34px; height: 34px; }
+#semaine { position: relative; margin: 0 -16px; padding: calc(var(--film) * .072) 16px 0; background: var(--fond); border-radius: 30px 30px 0 0; }
+/* Le film du chimpanzé, agrandi : couché, il va d'un bord à l'autre. Le bandeau est à 587 sur 892 dans l'image. */
+#chimp { position: absolute; left: calc(50% - var(--film) * .8256); width: calc(var(--film) * 1.504); aspect-ratio: 1364 / 892; top: calc(var(--film) * -.6472); z-index: 3; pointer-events: none; }
+#chimp::before { content: ""; position: absolute; left: 26%; right: 13%; top: 24%; bottom: 35%; pointer-events: auto; }
+#chimp canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: transform 3.2s ease-in-out 1.2s; } #chimp canvas.vu { opacity: 1; } .assis #chimp canvas { transform: translateX(-13%); }
 #chimp img { position: absolute; left: 21.55%; top: 14.13%; width: 65.98%; } #chimp:has(.vu) img { visibility: hidden; }
 .vivant { display: block; position: relative; width: 100%; height: 100%; transform-origin: 50% 75%; animation: souffle 4.2s ease-in-out infinite; }
 @keyframes souffle { 50% { transform: scale(1.006, 1.014); } }
 .vivant img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.nav-semaine { display: flex; justify-content: space-between; align-items: flex-end; height: calc(var(--film) * .205); } .nav-semaine > span { align-self: flex-start; padding-top: 6px; } .nav-semaine h2 { line-height: 1.08; } .nav-semaine > div { display: flex; margin-right: -8px; } .nav-semaine .rond { width: 44px; height: 44px; }
-.auj-lien { font: 700 16px/1 Titre; color: var(--feuille); padding: 0 6px; min-height: 44px; }
+.nav-semaine { display: flex; align-items: center; height: 54px; margin: 0 -8px 12px calc(var(--film) * .355); } .nav-semaine > span { flex: 1; transition: opacity .6s 3.4s; } .nav-semaine h2 { font: 850 27px/1.05 Titre; white-space: nowrap; } .nav-semaine small { font-size: 15px; } .nav-semaine .rond { width: 44px; height: 44px; flex: none; } .assis .nav-semaine > span { opacity: 0; }
+.nav-semaine button { transition: opacity .6s 3.4s; } .assis .nav-semaine button { opacity: 0; pointer-events: none; } .assis .nav-semaine > * { transition: opacity .4s; }
 .sept { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .sept > button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding-top: 4px; }
 .sept small { font: 600 14px/1 Titre; } .sept small b { color: var(--encre); font-weight: 800; }
-.jour { position: relative; width: 100%; height: 60px; border-radius: 13px; background: var(--case); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding-bottom: 8px; font: 750 15px/1 Titre; text-align: center; }
+.jour { position: relative; width: 100%; height: 66px; border-radius: 13px; background: var(--case); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding-bottom: 8px; font: 750 15px/1 Titre; text-align: center; }
 .jour > span { max-width: 100%; overflow: hidden; } .jour .banane { width: 27px; height: 27px; } .jour .icone { width: 19px; height: 19px; margin-bottom: 4px; }
 .jour.deux-noms { padding-bottom: 6px; gap: 1px; } .deux-noms .banane { width: 21px; height: 21px; } .deux-noms .icone { width: 16px; height: 16px; margin-bottom: 3px; }
 .jour em { position: absolute; top: 3px; right: 4px; font-size: 13px; color: var(--doux); }
 .jour.fait { background: var(--plein); } .jour.prevu { background: transparent; box-shadow: inset 0 0 0 1.5px var(--feuille); color: var(--feuille); }
 .jour.rate { background: transparent; border: 1.5px dashed var(--muet); color: var(--doux); justify-content: center; padding: 0; }
-.auj .jour { box-shadow: inset 0 0 0 2px var(--feuille); } .auj .jour.prevu { background: var(--vif); color: var(--sur-vif); } .auj small, .auj small b { color: var(--feuille); }
+.auj .jour { box-shadow: inset 0 0 0 2px var(--feuille); } .auj .jour:not(.fait, .prevu) { color: var(--feuille); padding-bottom: 14px; } .auj .jour.prevu { background: var(--vif); color: var(--sur-vif); } .auj small, .auj small b { color: var(--feuille); }
 .sept [aria-pressed=true] .jour { outline: 2px solid var(--encre); outline-offset: 2px; }
 .detail-jour { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 8px; } .detail-jour + .detail-jour { margin-top: 0; border-top: 1px solid var(--case); }
 .detail-jour span { flex: 1; } .detail-jour b { display: block; font: 800 19px/1.15 Titre; } .detail-jour i { font-style: normal; font-size: 14.5px; line-height: 1.3; color: var(--doux); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail-jour em { font: 800 24px/1 Titre; color: var(--or); display: flex; align-items: center; } .detail-jour .icone { width: 20px; color: var(--doux); }
 .rappel { display: flex; align-items: center; gap: 10px; padding: 10px 14px; } .rappel button:first-child { flex: 1; min-height: 44px; } .rappel b { display: block; font: 800 18px/1.1 Titre; }
-#sage { position: relative; margin-top: 28px; height: 150px; padding: 0; }
-.dit { width: 170px; position: absolute; left: 16px; top: 13px; z-index: 2; } .dit b { display: block; font: 850 28px/1 Titre; } .dit span { display: block; font-size: 15px; line-height: 1.27; margin-top: 4px; text-wrap: pretty; }
-#sage .mini { position: absolute; left: 14px; bottom: 17px; width: 130px; height: 36px; z-index: 2; }
-.mini path { fill: none; stroke: var(--feuille); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .mini circle { fill: var(--encre); } .mini rect { fill: var(--plein); } .mini rect.ici { fill: var(--feuille); } .mini text { font: 650 12px Titre; fill: var(--doux); }
-.pages { position: absolute; left: 16px; bottom: 6px; display: flex; gap: 4px; z-index: 3; } .pages i { width: 5px; height: 5px; border-radius: 50%; background: var(--plein); } .pages .ici { background: var(--vif); }
-.cadre-orang { position: absolute; right: 0; bottom: 0; width: 204px; height: 180px; overflow: hidden; border-radius: 0 0 22px 0; pointer-events: none; } .cadre-orang .vivant { position: absolute; width: 236px; left: -10px; bottom: 0; }
-#poids { min-height: 104px; display: grid; grid-template-columns: 1fr 134px; gap: 12px; align-items: end; padding: 14px; text-align: left; }
-#poids h2 { font: 650 15px/1.2 Corps; color: var(--doux); } #poids b { font: 850 34px/1.08 Titre; display: block; margin: 0; } #poids p { font-size: 15px; line-height: 1.25; }
-.six { display: flex; align-items: flex-end; gap: 6px; height: 76px; } .six i { flex: 1; border-radius: 4px; background: var(--plein); } .six .ici { background: var(--feuille); }
-.actions-jour { display: flex; gap: 8px; background: var(--fond); } .actions-jour .doux { width: auto; flex: none; } #semaine .actions-jour { background: none; padding: 10px 0 6px; }
+.carte-jour { padding: 2px 16px; } .carte-jour .detail-jour { margin-top: 0; min-height: 68px; } #semaine .premiere { margin-top: 14px; }
+.carte-go { display: flex; align-items: center; gap: 10px; padding: 9px; } .carte-go > button:first-child { flex: 1; display: flex; align-items: center; gap: 12px; } .carte-go .vignette { width: 62px; height: 62px; } .carte-go span:last-child { flex: 1; } .carte-go b { display: block; font: 800 23px/1.05 Titre; overflow-wrap: anywhere; } .carte-go .grand { width: auto; flex: none; min-height: 56px; font-size: 20px; margin: 0; }
+.carte-quoi { padding: 14px 15px 15px; } .carte-quoi h2 { font-size: 21px; } .carte-quoi div { display: flex; gap: 7px; } .carte-quoi button { flex: 1; min-height: 48px; border-radius: 15px; background: var(--vif); color: var(--sur-vif); font: 750 18px/1 Titre; padding: 0 8px; text-align: center; } .carte-quoi button span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.2; } .carte-quoi .plus { flex: 0 0 48px; background: var(--case); color: var(--encre); display: grid; place-items: center; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; } .duo .carte { position: relative; margin: 0; padding: 14px 14px 12px; min-height: 178px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; }
+#muscles7 b { display: block; font: 800 20px/1.25 Titre; } #muscles7 > span:not(.corps-singe) { margin-top: 5px; } #muscles7 .corps-singe { position: absolute; right: 7px; bottom: 8px; height: 126px; } #muscles7 .vue-corps { height: 126px; }
+#sage { padding-bottom: 74px !important; } .dit b { display: block; font: 800 21px/1.05 Titre; } .dit span { display: block; font-size: 14.5px; line-height: 1.26; margin-top: 4px; color: var(--doux); text-wrap: pretty; }
+.cadre-orang { position: absolute; right: 6px; bottom: 0; width: 104px; pointer-events: none; }
+#record { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: linear-gradient(150deg, #ffd76b, #ffc02e); color: #2c2003; } #record span { flex: 1; } #record small { display: block; color: inherit; line-height: 1.25; } #record b { display: block; font: 800 20px/1.15 Titre; } #record strong { font: 850 34px/1 Titre; white-space: nowrap; }
+.pages { position: absolute; left: 14px; bottom: 12px; display: flex; gap: 4px; z-index: 3; } .pages i { width: 5px; height: 5px; border-radius: 50%; background: var(--plein); } .pages .ici { background: var(--vif); }
+.actions-jour { display: flex; gap: 8px; background: var(--fond); } .actions-jour .doux { width: auto; flex: none; }
 
 /* Onglets et gorilles */
 #onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--barre); padding: 6px max(4px, calc(50vw - 240px)) calc(6px + var(--bas)); display: grid; grid-template-columns: repeat(5, 1fr); } #onglets:empty { display: none; }
@@ -204,7 +211,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 
 #message { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--nav) + 12px); width: max-content; max-width: min(92vw, 448px); display: flex; align-items: center; gap: 6px; background: var(--vif); color: var(--sur-vif); border-radius: 16px; padding: 4px 8px 4px 16px; font-size: 15px; line-height: 1.25; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: .2s; } #message p { padding: 9px 6px 9px 0; } #message button { min-height: 44px; padding: 0 10px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
-@media (max-width: 374px) { .dit { width: 152px; } .cadre-orang { width: 182px; } .cadre-orang .vivant { width: 210px; } .haut h1 { font-size: 32px; } .jour { font-size: 14px; } .auj-lien { padding: 0 2px; } }
+@media (max-width: 374px) { .jour { font-size: 14px; } .nav-semaine h2 { font-size: 24px; } .nav-semaine small { font-size: 14px; } .carte-go .grand { padding: 10px 14px; } }
 .calme *, .calme *::before, .calme *::after { animation: none !important; transition: none !important; }
 
 /* Le corps du gorille */
@@ -251,7 +258,6 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 /* Repères : les titres sont grands et clairs, les informations secondaires en retrait */
 .sous-titre { font-size: 24px; margin: 26px 2px 12px; } .second { color: var(--doux); font-size: 19px; margin-bottom: 4px; }
 .poids-ligne { font-size: 27px; } .choix { min-height: 66px; } .choix em { order: 3; } .choix > span:not(.vignette) { flex: 1; }
-#sage { background: linear-gradient(100deg, var(--case), var(--carte)); }
 .planning .auj h2 b { background: var(--vif); color: var(--sur-vif); border-radius: 10px; padding: 4px 0; margin-top: 2px; } .planning .auj h2 { color: var(--encre); }
 .feuille .departs button { background: var(--case); }
 /* Le choix des couleurs : trois petits écrans, chacun dans ses propres teintes */
@@ -262,10 +268,9 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 /* La vie des singes : la bulle, la mauvaise humeur, les bébés gorilles */
 main { isolation: isolate; }
 .vivant .yeux { opacity: 0; } .vivant.clin .yeux { opacity: 1; }
-#chimp { transition: transform .6s cubic-bezier(.3, 1.1, .5, 1); } #chimp.vexe { z-index: -1; transform: translateY(66%); }
-.haut { position: relative; } .haut h1 { transition: opacity .2s; } .haut.parle h1 { opacity: 0; }
+#chimp { transition: transform .6s cubic-bezier(.3, 1.1, .5, 1); } #chimp.vexe { z-index: -1; transform: translateY(26%); }
 #bulle, .bulle-fixe { background: var(--carte); color: var(--encre); border-radius: 18px; font: 600 15.5px/1.22 Corps; text-align: left; position: relative; }
-#bulle { position: absolute; z-index: 4; left: -4px; bottom: calc(var(--film) * .135 + 4px); width: max-content; max-width: 55%; padding: 10px 13px 11px; box-shadow: 0 4px 18px #0000001f; transform-origin: 100% 80%; animation: bulle .26s cubic-bezier(.3, 1.4, .5, 1); } #bulle.bavarde { font-size: 14.5px; line-height: 1.18; padding: 8px 10px 9px 12px; } #bulle.etroite { max-width: 37%; font-size: 14px; line-height: 1.18; padding: 8px 10px 9px; bottom: 8px; }
+#bulle { position: absolute; z-index: 4; left: 0; bottom: calc(var(--film) * .255); width: max-content; max-width: 57%; padding: 10px 13px 11px; box-shadow: 0 4px 18px #0000001f; transform-origin: 100% 80%; animation: bulle .26s cubic-bezier(.3, 1.4, .5, 1); } #bulle.bavarde { font-size: 14.5px; line-height: 1.18; padding: 8px 10px 9px 12px; } #bulle.etroite { max-width: 36%; font-size: 14px; line-height: 1.18; padding: 8px 10px 9px; }
 @keyframes bulle { from { transform: scale(.6); opacity: 0; } }
 #bulle::after { content: ""; position: absolute; right: -8px; bottom: 16px; border: 9px solid transparent; border-right: 0; border-left-color: var(--carte); }
 .anecdote { font-size: 13.5px; line-height: 1.35; color: var(--muet); text-align: center; text-wrap: balance; padding: 24px 14px 0; }

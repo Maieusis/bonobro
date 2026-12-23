@@ -271,6 +271,8 @@ const chimp = (() => {
       /* Un seul film à la fois. Redemander celui qui tourne ne doit surtout pas l'arrêter. */
       if (actif && actif !== v) { actif.voulu = false; actif.pause(); }
       actif = v;
+      /* Assis, il glisse au milieu de l'écran pour étirer ses deux bras sans qu'ils dépassent */
+      $("#chimp")?.parentNode.classList.toggle("assis", nom === "assoit" || nom === "etire");
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
       v.voulu = true;
       await v.play();

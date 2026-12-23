@@ -10,14 +10,16 @@ const interrupteur = (id, titre, sous, defaut) => `<label class="inter"><span><b
 SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "animations") colorer(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(() => jouerScene("course"), 400); if (i.dataset.v === "cris" && i.checked) crier("chimpanze"); };
 
 /* Les couleurs. Le téléphone en garde aussi une copie dans localStorage, lue avant le premier affichage (index.html). */
-const AMBIANCES = { ivoire: "Ivoire", foret: "Forêt", prune: "Prune" };
+const AMBIANCES = { foret: "Forêt", ivoire: "Ivoire", prune: "Prune" };
 function colorer() {
-  const c = reglage("couleur", "ivoire"), r = document.documentElement;
-  r.dataset.couleur = Object.hasOwn(AMBIANCES, c) ? c : "ivoire";
+  const c = reglage("couleur", "foret"), r = document.documentElement;
+  r.dataset.couleur = Object.hasOwn(AMBIANCES, c) ? c : "foret";
   r.classList.toggle("calme", calme.matches);
   try { localStorage.setItem("couleur", r.dataset.couleur); } catch { /* sans copie, la couleur arrive juste un instant plus tard */ }
-  $("meta[name=theme-color]").content = getComputedStyle(r).getPropertyValue("--fond").trim();
+  colorerBarre();
 }
+/* La barre du téléphone, tout en haut, prend la couleur du haut de l'écran */
+function colorerBarre() { $("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue($(".decor") ? "--ciel" : "--fond").trim(); }
 ACTIONS.couleur = (b) => { regler1("couleur", b.dataset.v); colorer(); for (const x of document.querySelectorAll(".ambiances button")) x.setAttribute("aria-pressed", x === b); };
 
 ECRANS.reglages = () => {
