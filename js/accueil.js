@@ -30,11 +30,11 @@ function semaineHtml() {
 }
 function detailJour(d) {
   const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos), gagnes = parisGagnes(toutesSeances(), D.exos, j);
-  if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Si tu t'es entraîné ce jour-là, ajoute ta séance." : toutesSeances().length ? "Rien de prévu, touche ici pour ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
+  if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Tu t'es entraîné ? Ajoute ta séance." : toutesSeances().length ? "Touche ici pour ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
   return l.map((s) => {
     const e = etatSeance(s), records = battus.filter((r) => r.seance === s.id), gain = bananesDe(s, battus) + (gagnes.has(s.id) ? BANANES_PARI : 0);
     const texte = records.length ? `Record : ${exo(records[0].exo).nom}, ${nombre(records[0].charge)} kg` : (e === "fait" ? lignesFaites(s) : s.exos).map((x) => exo(x.exo).nom).join(", ");
-    return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Tu ne l'as pas faite, tu peux la remettre." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
+    return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Pas faite, tu peux la déplacer." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
   }).join("");
 }
 const majSemaine = () => { $("#semaine-dedans").innerHTML = semaineHtml(); };

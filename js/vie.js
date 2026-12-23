@@ -42,7 +42,7 @@ function parler(texte) {
   if (!h) return;
   clearTimeout(bulleFin);
   $("#bulle")?.remove();
-  h.insertAdjacentHTML("beforeend", `<button id="bulle" data-a="chut" class="${texte.length > 85 ? "bavarde" : ""} ${chimp.allonge() ? "" : "etroite"}">${net(texte)}</button>`);
+  h.insertAdjacentHTML("beforeend", `<button id="bulle" data-a="chut" class="${texte.length > 85 ? "bavarde" : ""} ${chimp.allonge() ? "" : "etroite"}">${net(texte).replace(/\S+-\S+/g, "<nobr>$&</nobr>")}</button>`);
   h.classList.add("parle");
   motA = Date.now(); prochainMot = 3e4 + Math.random() * 3e4;
   bulleFin = setTimeout(ACTIONS.chut, 2600 + texte.length * 65);
