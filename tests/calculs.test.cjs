@@ -103,14 +103,16 @@ test("machine prise : le même muscle, ses exercices habituels d'abord, jamais u
   ok.ok(!A.remplacants("developpe-couche", connu, exos, ["chest-press"]).some((x) => x.id === "chest-press"));
 });
 
-test("la toile compare à son poids, à son sexe et à son âge, sans jamais demander la taille", () => {
+test("la matrice compare à son poids, à son sexe et à son âge, sans jamais demander la taille", () => {
   for (const a of Object.values(A.AXES)) for (const id of Object.keys({ ...a.libre, ...a.machine })) ok.ok(exos.has(id), id);
   const j = "2026-12-20", force = (seances, p) => A.pointsForts(seances, { age: null, ...p }, j), h = { sexe: "h", poids: 78 };
   const un = [s("2026-12-10", [l("developpe-couche", { charge: 96, series: 1, reps: 1 })])];
-  ok.ok(Math.abs(force(un, h).pecs.z) < .01); ok.ok(Math.abs(force(un, h).pecs.plus - .5) < .01);
+  ok.ok(Math.abs(force(un, h).pecs.z) < .01); ok.equal(force(un, h).pecs.exos[0].eux, 96);
   ok.ok(force(un, { ...h, poids: 100 }).pecs.z < 0); ok.ok(force(un, { sexe: "f", poids: 66 }).pecs.z > 1); ok.ok(force(un, { ...h, age: 60 }).pecs.z > .5);
   ok.deepEqual(Object.keys(force(un, h)), ["pecs"]); ok.deepEqual(force([s("2026-06-01", [l("squat", { charge: 100, series: 3, reps: 8 })])], h), {});
   const trois = [s("2026-12-10", [l("developpe-couche", { charge: 100, series: 3, reps: 8 }), l("squat", { charge: 60, series: 3, reps: 8 }), l("tractions", { series: 3, reps: 8 })])];
   ok.deepEqual(A.fortEtFaible(force(trois, h)), { fort: "pecs", faible: "cuisses" }); ok.equal(A.fortEtFaible(force(un, h)), null);
+  const x = force(trois, h).dos.exos[0]; ok.deepEqual([x.toi, x.eux, x.unite], [8, 12, "rép."]);
+  const dix = force([s("2026-12-10", [l("developpe-couche", { charge: 60, series: 3, reps: 10 })])], h).pecs.exos[0]; ok.deepEqual([dix.toi, dix.eux, dix.reps], [60, 72, 10]);
   ok.equal(A.lireProfil({ sexe: "h" }), null); ok.equal(A.lireProfil({ sexe: "h", poids: 5 }), null); ok.equal(A.lireProfil(null), null); ok.equal(A.lireProfil({ sexe: "f", poids: 60 }).age, null);
 });

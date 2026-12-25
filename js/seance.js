@@ -235,7 +235,7 @@ function feter(s, records, gain, avant) {
   crier(records.length ? "gorille" : auHasard(["chimpanze", "chimpanze", "court"]));
   ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>
     <h2>${net(phrase)}</h2>
-    <section class="carte gagne"><div id="chimp-fete" class="chimp"><img src="images/chimp-allonge.webp" alt=""></div><p class="gain">+${gain} ${banane()}</p>
+    <section class="carte gagne"><div id="chimp-fete" class="scene-chimp"><img src="images/chimp-allonge.webp" alt=""></div><p class="gain">+${gain} ${banane()}</p>
     <p class="explique">${pluriel(n, "exercice")}, ${n * BANANES_EXO} bananes${records.length ? `, et ${records.length * BANANES_RECORD} de plus pour ${records.length > 1 ? "tes records" : "ton record"}` : ""}.</p></section>
     ${records.map((r) => `<p class="record">${icone("coupe")}<span><b>${net(exo(r.exo).nom)} : ${nombre(r.charge)} kg</b>Avant, c'était ${nombre(r.avant)} kg</span></p>`).join("")}
     ${monte ? `<p class="record">${banane()}<span><b>Tu montes en grade</b>Te voilà « ${net(g.nom)} »</span></p>` : ""}

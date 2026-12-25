@@ -2,21 +2,18 @@
    Chaque liste peut contenir autant de phrases qu'on veut, l'appli en choisit une et évite de se répéter.
    Garde les guillemets autour de chaque phrase et la virgule à la fin. */
 const TEXTES = {
-  /* L'orang-outan, quand il conseille une séance sur l'accueil. {temps} devient « trois jours » ou « deux semaines ». */
+  /* L'orang-outan, quand il conseille quoi travailler sur l'accueil. {temps} devient « trois jours » ou « deux semaines ». */
   orang: {
     conseil: [
-      "À ta place je ferais ça aujourd'hui, la dernière fois c'était il y a {temps}.",
-      "T'as eu {temps} pour récupérer, normalement t'es prêt.",
-      "Ça te dit ? Tu l'as pas faite depuis {temps}.",
-      "C'est celle que t'as le moins faite ces derniers jours.",
+      "T'as eu {temps} pour récupérer, c'est le bon moment.",
+      "La dernière fois c'était il y a {temps}, le reste a déjà eu sa dose.",
+      "C'est ce que t'as le moins travaillé ces derniers jours.",
     ],
     longtemps: [
-      "Tu l'as pas faite depuis {temps}, faudrait peut-être s'y remettre.",
-      "J'ai l'impression que tu l'évites un peu celle-là, non ?",
+      "Ça fait {temps} que t'y as pas touché, faudrait s'y remettre.",
       "La dernière fois c'était il y a {temps}, je dis ça je dis rien.",
-      "Tu l'as un peu laissée tomber, ce serait bien de la refaire.",
+      "Tu y as pas touché depuis {temps}, ce serait bien d'y retourner.",
     ],
-    enCours: ["Prends ton temps, tu la valides quand t'as fini.", "Je bouge pas d'ici, valide-la quand t'as fini."],
   },
   /* Le chimpanzé, dans sa bulle sur l'accueil et à la fin d'une séance */
   chimpanze: {
@@ -185,7 +182,7 @@ const TEXTES = {
   cadeau: { titre: "Joyeux Noël !", mot: "C'est ton appli pour la salle. On l'a faite avec les pieds, mais elle marche super bien." },
 
   /* Quand il a débloqué le coffret de bananes. L'appli n'envoie rien, c'est à lui d'écrire. */
-  coffret: "La livraison est pas automatique, faut pas abuser non plus. Envoie juste un message à celui qui t'a offert l'appli.",
+  coffret: "La livraison est pas automatique, faut pas abuser non plus. Envoie juste un message à Julien.",
 
   /* Une anecdote par jour, en bas de l'accueil. Toutes vérifiées, merci de ne pas en inventer. */
   anecdotes: [

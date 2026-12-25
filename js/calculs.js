@@ -233,7 +233,7 @@ function semainesDaffilee(seances, jour) {
   return n;
 }
 
-/* La toile des points forts : sa force estimée sur chaque partie du corps, comparée aux gens qui s'entraînent.
+/* La matrice statistique : sa force estimée sur chaque partie du corps, comparée aux gens qui s'entraînent.
    Repères arrondis d'après les tableaux publics de strengthlevel.com : [charge maximale médiane d'un homme de 78 kg, celle d'une femme de 66 kg, écart].
    Les haltères se notent pour un seul haltère. Au poids du corps, le repère compte la personne et le poids ajouté.
    Les machines changent d'une salle à l'autre, elles pèsent donc deux fois moins dans le résultat. */
@@ -259,24 +259,33 @@ function forceSelonAge(age, sexe) {
 }
 /* Charge maximale estimée à partir d'une série (formule d'Epley). Au-delà de 15 répétitions, elle ne veut plus rien dire. */
 const maxEstime = (kg, reps) => reps > 1 ? kg * (1 + Math.min(reps, 15) / 30) : kg;
-/* Pour chaque axe : z, l'écart avec la médiane (0 = au milieu), plus = part des gens qu'il dépasse, et les exercices qui ont compté. */
+/* Sa meilleure série à côté de ce que la moyenne ferait : la même chose, avec le même nombre de répétitions.
+   Au poids du corps et sans poids ajouté, on compare le nombre de répétitions. */
+function contreMoyenne({ ligne, kg, corps }, moyenne, poids) {
+  const aReps = moyenne / maxEstime(1, ligne.reps);
+  if (corps && !ligne.lest) return { toi: ligne.reps, eux: Math.max(0, Math.round(30 * (moyenne / poids - 1))), unite: "rép.", reps: null };
+  if (corps) return { toi: ligne.lest, eux: Math.max(0, Math.round(aReps - poids)), unite: "kg", reps: ligne.reps };
+  return { toi: kg, eux: aReps < 15 ? Math.round(aReps * 2) / 2 : Math.round(aReps), unite: "kg", reps: ligne.reps };
+}
+/* Pour chaque axe : z, l'écart avec la médiane (0 = au milieu), et les exercices qui ont compté. */
 function pointsForts(seances, profil, jour) {
   const debut = plusJours(jour, -120), tops = {}, r = {};
   for (const s of seances) if (s.date >= debut && s.date <= jour) for (const l of lignesFaites(s)) {
     const corps = l.exo === "tractions" || l.exo === "dips", kg = corps ? (l.reps ? profil.poids + (l.lest || 0) : 0) : l.charge;
     if (!kg) continue;
     const max = maxEstime(kg, l.reps);
-    if (!(tops[l.exo]?.max >= max)) tops[l.exo] = { max, ligne: l };
+    if (!(tops[l.exo]?.max >= max)) tops[l.exo] = { max, ligne: l, kg, corps };
   }
   const f = profil.sexe === "f", echelle = Math.pow(profil.poids / (f ? 66 : 78), .8) * forceSelonAge(profil.age, profil.sexe);
   for (const [id, axe] of Object.entries(AXES)) {
     let total = 0, parts = 0; const exos = [];
     for (const [part, liste] of [[1, axe.libre], [.5, axe.machine]]) for (const [exo, [h, fe, ecart]] of Object.entries(liste)) {
       if (!tops[exo]) continue;
-      total += part * Math.log(tops[exo].max / ((f ? fe : h) * echelle)) / ecart; parts += part;
-      exos.push({ exo, ligne: tops[exo].ligne });
+      const t = tops[exo], moyenne = (f ? fe : h) * echelle;
+      total += part * Math.log(t.max / moyenne) / ecart; parts += part;
+      exos.push({ exo, ligne: t.ligne, ...contreMoyenne(t, moyenne, profil.poids) });
     }
-    if (parts) { const z = Math.max(-3, Math.min(3, total / parts)); r[id] = { z, plus: 1 / (1 + Math.exp(-1.7 * z)), exos }; }
+    if (parts) { const z = Math.max(-3, Math.min(3, total / parts)); r[id] = { z, exos }; }
   }
   return r;
 }

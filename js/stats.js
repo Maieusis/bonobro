@@ -58,7 +58,7 @@ ACTIONS.muscleVu = (b) => montrerMuscle(b.dataset.v);
 ACTIONS.tousMuscles = () => { tousMuscles = true; $("#detail-corps").innerHTML = detailCorps(seancesPeriode()); };
 document.addEventListener("click", (e) => { const v = e.target.closest?.(".grand-corps .vue-corps"); if (v) montrerMuscle(muscleTouche(v, e.clientX, e.clientY)); });
 
-/* La toile : ses points forts par rapport aux gens qui s'entraînent, à son poids. Le trait en pointillé est le milieu du classement. */
+/* La matrice statistique : ses points forts par rapport aux gens qui s'entraînent, à son poids. Le trait en pointillé est le milieu du classement. */
 let axeVu = null;
 const profil = () => lireProfil(reglage("profil", null));
 function toileHtml(points) {
@@ -71,14 +71,22 @@ function toileHtml(points) {
 }
 function sectionToile() {
   const p = profil();
-  if (!p) return `<h2>Tes points forts</h2>${toileHtml({})}<p class="explique">Dis-moi combien tu pèses et je te montre où t'es fort par rapport aux gens qui s'entraînent, et où t'as le plus à gagner.</p><button class="grand" data-a="profil">Voir ma toile</button>`;
-  const points = pointsForts(toutesSeances(), p, aujourdhui()), f = fortEtFaible(points), a = axeVu && points[axeVu], dix = a && Math.round(a.plus * 10);
-  const texte = axeVu ? a ? `<b>${AXES[axeVu].nom}</b> ${dix < 1 ? "Tu débutes ici, c'est là que tu vas progresser le plus vite." : dix > 9 ? "T'es plus fort ici que presque tout le monde à la salle." : `À ton poids, tu soulèves plus que ${dix} ${dix > 1 ? "personnes" : "personne"} sur 10 à la salle.`}<small>${a.exos.map(({ exo: id, ligne }) => `${net(exo(id).nom)}, ${resume(ligne, exo(id).mesure)}`).join("<br>")}</small>`
+  if (!p) return `<h2>Matrice statistique</h2>${toileHtml({})}<p class="explique">Dis-moi combien tu pèses et je te montre où t'es fort par rapport aux gens qui s'entraînent, et où t'as le plus à gagner.</p><button class="grand" data-a="profil">Voir ma matrice</button>`;
+  const points = pointsForts(toutesSeances(), p, aujourdhui()), f = fortEtFaible(points), a = axeVu && points[axeVu];
+  const texte = axeVu ? a ? `<b>${AXES[axeVu].nom}</b><ul class="contre">${a.exos.map(contreHtml).join("")}</ul>`
       : `<b>${AXES[axeVu].nom}</b> Rien à comparer pour l'instant. Note tes poids sur un exercice comme « ${exo(Object.keys(AXES[axeVu].libre)[0]).nom} » et cette partie se remplira.`
-    : !f ? `<b>Ta toile se remplit</b> Il me faut les poids d'au moins trois parties du corps pour la dessiner.`
+    : !f ? `<b>Ta matrice se remplit</b> Il me faut les poids d'au moins trois parties du corps pour la dessiner.`
     : f.equilibre ? `<b>T'es équilibré</b> Aucune partie de ton corps n'est à la traîne, continue comme ça.`
-    : `<b>Ton point fort, c'est ${AXES[f.fort].les}</b> Là où t'as le plus à gagner, c'est ${AXES[f.faible].les}.`;
-  return `<h2>Tes points forts<button class="rond" data-a="profil" aria-label="Modifier mon poids">${icone("crayon")}</button></h2>${toileHtml(points)}<p class="milieu-dit"><i></i>La moyenne des gens qui s'entraînent</p><p class="lecture-barre" aria-live="polite">${texte}</p>`;
+    : `<b>Ton point fort, c'est ${AXES[f.fort].les}</b> ${enChiffres(points[f.fort])}<b class="ensuite">Là où t'as le plus à gagner, c'est ${AXES[f.faible].les}</b> ${enChiffres(points[f.faible], true)}`;
+  return `<h2>Matrice statistique<button class="rond" data-a="profil" aria-label="Modifier mon poids">${icone("crayon")}</button></h2>${toileHtml(points)}<p class="milieu-dit"><i></i>La moyenne des ${p.sexe === "f" ? "femmes" : "hommes"} de ${nombre(p.poids)} kg${p.age ? ` et de ${p.age} ans` : ""} qui font de la muscu</p><div class="lecture-barre" aria-live="polite">${texte}</div>
+    ${Object.keys(points).length && !axeVu ? `<p class="explique bas">Touche une partie du corps pour voir tous tes chiffres.</p>` : ""}`;
+}
+/* Ses chiffres et ceux de la moyenne, en une phrase ou en deux barres */
+const chiffreDe = (v, unite, long) => `${nombre(v)}\u00a0${long && unite !== "kg" ? "répétitions" : unite}`;
+const enChiffres = (point, faible) => { const x = [...point.exos].sort((a, b) => (b.toi / (b.eux || 1)) - (a.toi / (a.eux || 1)))[faible ? point.exos.length - 1 : 0]; return `T'es à ${chiffreDe(x.toi, x.unite, true)} en ${enPhrase(exo(x.exo).nom)}, la moyenne est à ${chiffreDe(x.eux, x.unite, true)}.`; };
+function contreHtml({ exo: id, toi, eux, unite, reps }) {
+  const max = Math.max(toi, eux, 1), barre = (n, v, c) => `<div class="${c}"><span>${n}</span><i><u style="width:${Math.round(v / max * 100)}%"></u></i><em>${chiffreDe(v, unite)}</em></div>`;
+  return `<li><b>${net(exo(id).nom)}${reps ? ` <small>sur ${pluriel(reps, "répétition")}</small>` : ""}</b>${barre("Toi", toi, "toi")}${barre("Moyenne", eux, "")}</li>`;
 }
 const majToile = () => { const t = $("#toile"); if (t) t.innerHTML = sectionToile(); };
 ACTIONS.axe = (b) => { if (!profil()) return ACTIONS.profil(); const id = b.dataset.v; axeVu = axeVu === id ? null : id; majToile(); $(`[data-a=axe][data-v=${id}]`).focus({ preventScroll: true }); };
