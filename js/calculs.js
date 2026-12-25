@@ -191,38 +191,7 @@ function comptes(seances) {
 }
 
 const enPhrase = (nom) => nom.charAt(0).toLowerCase() + nom.slice(1);
-/* Ce que l'orang-outan lit dans les données. Il constate ou encourage, jamais il ne reproche. */
 const EN_LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
-function lectures(seances, exos, jour) {
-  const faites = seances.filter(estFaite).sort(parOrdre), r = [];
-  if (!faites.length) return r;
-  const suivis = [...new Set(faites.flatMap((s) => lignesFaites(s).map((l) => l.exo)))].filter((id) => exos.get(id)?.mesure === "charge")
-    .map((id) => ({ id, nom: exos.get(id).nom, pts: courbeDe(id, faites, exos).filter((p) => joursEntre(p.date, jour) <= 70) })).filter((x) => x.pts.length >= 3);
-  const montee = suivis.map((x) => ({ ...x, gain: Math.round((x.pts.at(-1).y - x.pts[0].y) * 100) / 100, part: (x.pts.at(-1).y - x.pts[0].y) / x.pts[0].y })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain || b.part - a.part)[0];
-  if (montee) {
-    const j = joursEntre(montee.pts[0].date, montee.pts.at(-1).date), n = Math.round(j / 7);
-    r.push({ id: "montee", titre: `+${nombre(montee.gain)} kg`, texte: `C'est ce que t'as gagné en ${enPhrase(montee.nom)} depuis ${n >= 2 ? `${EN_LETTRES[n] || n} semaines` : `${j} jours`}.`, ligne: montee.pts.map((p) => p.y), vers: "exo-" + montee.id });
-  }
-  const record = relireRecords(faites, exos).battus.filter((b) => joursEntre(b.date, jour) <= 7 && b.exo !== montee?.id).at(-1);
-  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record en ${enPhrase(exos.get(record.exo)?.nom || "exercice")}.`, vers: "exo-" + record.exo });
-  const palier = suivis.map((x) => ({ ...x, ...palierDe(x.id, faites, exos, jour) })).find((x) => x.y && joursEntre(x.pts.at(-1).date, jour) <= 14);
-  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `Ça fait trois fois que tu passes ${nombre(palier.y)} kg en ${enPhrase(palier.nom)}, tu peux monter.`, vers: "exo-" + palier.id });
-  const travail = dernierTravail(faites, exos);
-  const repose = GROUPES.filter((g) => travail[g.id]?.fois >= 2 && g.id !== "cardio").map((g) => ({ g, j: joursEntre(travail[g.id].date, jour) })).filter((x) => x.j >= 6 && x.j <= 60).sort((a, b) => b.j - a.j)[0];
-  if (repose) {
-    const prevue = seances.filter((s) => s.date >= jour && !estFaite(s) && groupesSeance(s, exos)[0]?.id === repose.g.id).sort(parOrdre)[0];
-    r.push({ id: "repos", titre: repose.g.nom, texte: prevue ? `T'y as pas touché depuis ${repose.j} jours, donc ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe bien.` : `T'y as pas touché depuis ${repose.j} jours, pense à y retourner.` });
-  }
-  const suite = semainesDaffilee(faites, jour);
-  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "que tu viens sans en rater une seule, lâche rien." });
-  const jours = [0, 0, 0, 0, 0, 0, 0];
-  for (const s of faites) jours[(lireDate(s.date).getDay() + 6) % 7]++;
-  const m = Math.max(...jours);
-  if (faites.length >= 6 && jours.filter((x) => x === m).length === 1 && m / faites.length >= .3)
-    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour, t'as fait ${m} séances sur ${faites.length} ce jour-là.`, barres: jours });
-  if (!r.length) r.push({ id: "debut", titre: "Bon début", texte: "Encore une séance ou deux et j'aurai des choses à te dire." });
-  return r;
-}
 
 /* Semaines d'affilée avec au moins une séance. La semaine en cours ne casse rien. */
 function semainesDaffilee(seances, jour) {

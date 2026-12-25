@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, palierDe, remplacants, AXES, lireProfil, pointsForts, fortEtFaible, forceSelonAge }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, nomCourt, courbeDe, palierDe, remplacants, AXES, lireProfil, pointsForts, fortEtFaible, forceSelonAge }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -58,15 +58,14 @@ test("dates : semaines, changement d'heure et d'année", () => {
 test("kilos soulevés : seulement ce qui est fait et noté", () => {
   ok.equal(A.kilosDe(s("2026-12-01", [dc(60), dc(70, { fait: false }), l("dips", { series: 3, reps: 10 }), l("squat")])), 2400);
 });
-test("les lectures constatent sans reproche, et rien ne sort sans données", () => {
-  ok.deepEqual(A.lectures([], exos, "2026-12-22"), []);
-  ok.equal(A.lectures([s("2026-12-21", [l("squat")])], exos, "2026-12-22")[0].id, "debut");
-  const h = ["2026-11-30", "2026-12-07", "2026-12-14", "2026-12-21"].map((d, i) => s(d, [dc(60 + 2 * i)]));
-  const r = A.lectures(h, exos, "2026-12-22");
-  ok.equal(r[0].titre, "+6 kg"); ok.match(r[0].texte, /trois semaines/);
-  ok.ok(!/pas |jamais|manqu|oubli/i.test(r.map((x) => x.titre + x.texte).join()));
-  const p = ["2026-12-07", "2026-12-14", "2026-12-21"].map((d) => s(d, [dc(60)]));
-  ok.match(A.lectures(p, exos, "2026-12-22").find((x) => x.id === "palier").titre, /62 kg/);
+test("les questions de l'orang-outan tiennent dans sa carte", () => {
+  const { questions } = new Function(lis("textes.js") + ";return TEXTES")();
+  ok.ok(questions.length >= 60);
+  ok.equal(new Set(questions.map((q) => q[1])).size, questions.length);
+  for (const q of questions) {
+    ok.equal(q.length, 4, q[1]); ok.ok(q.every((x) => x && !/[—–]/.test(x)), q[1]);
+    ok.ok(q[1].length <= 75 && q[1].endsWith("?") && q[2].length <= 300, q[1]);
+  }
 });
 test("nom court pour les petites cases", () => {
   ok.deepEqual(A.nomCourt(s("2026-12-01", [dc(60), l("curl-barre")]), exos), ["Pecs", "Bras"]);
