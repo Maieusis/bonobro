@@ -45,6 +45,7 @@ function dessiner() {
   document.body.classList.toggle("avec-onglets", onglet);
   document.body.classList.toggle("avec-pied", !!$("#ecran .pied"));
   $("#onglets").innerHTML = onglet ? ONGLETS.map((o, i) => `${i === 2 ? `<button id="creer" data-a="creerIci" aria-label="Créer une séance"><i>${icone("plus")}</i></button>` : ""}<button data-a="onglet" data-v="${o.id}" ${o.id === nom ? 'aria-current="page"' : ""}>${icone(o.icone)}<span>${o.nom}</span></button>`).join("") : "";
+  if (nom === "accueil") ajuster();
   chimp.installer();
   colorerBarre();
   if (change) { scrollTo(0, 0); ecranActuel = nom + id; }

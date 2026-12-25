@@ -226,7 +226,7 @@ const chimp = (() => {
   const neuve = () => { const t = document.createElement("canvas"); t.width = SCENE.l; t.height = SCENE.h; t.setAttribute("aria-hidden", "true"); return t; };
   const lecteurs = {};
   let toile = neuve(), actif = null, vuA = 0, essais = 0;
-  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 2, boucle = 0, montre = false, fixe = false;
+  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 1, boucle = 0, montre = false, fixe = false;
 
   function preparer() {
     if (gl) return gl;
@@ -291,7 +291,7 @@ const chimp = (() => {
     /* Une pause : il garde la pose et fixe celui qui l'a embêté */
     if (typeof suite[0] === "number") { const n = boucle; fixe = true; return setTimeout(() => { fixe = false; if (n === boucle) enchainer(); }, suite.shift()); }
     if (suite.length) return jouer(suite.shift());
-    if (!REPOS.includes(etat)) { tours = 0; prevus = 2 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
+    if (!REPOS.includes(etat)) { tours = 0; prevus = 1 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
     /* Il s'étire la tête en arrière : ses lunettes ou son chapeau ne suivraient pas, il s'en passe */
     if (++tours >= prevus && !$("#bulle")) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
     jouer(auRepos(tours));

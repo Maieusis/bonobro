@@ -85,7 +85,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .titre { padding: 6px 0 2px; }
 
 /* Accueil. Tout tient sur un écran, sans défiler : le décor se mesure à la largeur (--film), le bas se partage la place qui reste. */
-.decor { position: absolute; z-index: -2; top: 0; left: 50%; translate: -50%; width: min(100% + 2px, 480px); height: calc(14px + var(--haut) + var(--film) * .47 + 40px); background: radial-gradient(circle at 70% 78%, var(--lueur), transparent 56%), linear-gradient(var(--ciel), var(--ciel-bas)); }
+.decor { position: absolute; z-index: -2; top: 0; left: 0; right: 0; margin: auto; max-width: 480px; height: calc(14px + var(--haut) + var(--film) * .47 + 40px); background: radial-gradient(circle at 70% 78%, var(--lueur), transparent 56%), linear-gradient(var(--ciel), var(--ciel-bas)); }
 .avec-onglets .ecran-accueil { overflow-x: clip; display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(var(--nav) + 12px); }
 .haut { position: relative; flex: none; height: calc(var(--film) * .47); display: flex; gap: 2px; align-items: flex-start; }
 .haut h1 { flex: 1; font: 850 32px/1 Titre; padding-top: 6px; white-space: nowrap; }
@@ -93,7 +93,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #compte { position: relative; display: flex; align-items: center; gap: 5px; background: var(--carte); border-radius: 99px; padding: 3px 15px 3px 7px; font: 800 24px/1 Titre; height: 44px; } #compte .banane { width: 32px; height: 32px; } .haut .rond { width: 44px; height: 44px; }
 #semaine { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; margin: 0 -16px; padding: 24px 16px 0; background: var(--fond); border-radius: 30px 30px 0 0; }
 #semaine > .carte, #semaine .carte { margin: 0; }
-#semaine-dedans { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 4; }
+#semaine-dedans { flex: 1 0 auto; display: flex; flex-direction: column; gap: 10px; }
 /* Le film du chimpanzé. Son cadre ne bouge jamais, et tous ses gestes tiennent dans l'écran, bras tendus compris. Le bandeau est à 587 sur 892 dans l'image. */
 .chimp { position: absolute; display: block; left: calc(50% - var(--film) * .694); width: calc(var(--film) * 1.1717); aspect-ratio: 1364 / 892; top: calc(var(--film) * -.5043); z-index: 3; pointer-events: none; }
 #chimp::before { content: ""; position: absolute; left: 24%; right: 13%; top: 22%; bottom: 35%; pointer-events: auto; }
@@ -102,33 +102,39 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .vivant { display: block; position: relative; width: 100%; height: 100%; transform-origin: 50% 75%; animation: souffle 4.2s ease-in-out infinite; }
 @keyframes souffle { 50% { transform: scale(1.006, 1.014); } }
 .vivant img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-/* La semaine est une seule carte : le pied du chimpanzé pend derrière, sans cacher un seul jour */
+/* Le pied du chimpanzé pend devant la semaine. Les noms et les dates sont en bas des cases, donc on les lit toujours. */
 .sept { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; flex: none; touch-action: pan-y; background: var(--carte); border-radius: 21px; padding: 5px; }
-.jour { position: relative; height: 78px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 0 1px 8px; font: 750 15px/1 Titre; text-align: center; }
-.jour small { position: absolute; top: 8px; left: 0; right: 0; font: 600 13.5px/1 Titre; color: inherit; opacity: .85; white-space: nowrap; } .jour small b { font-weight: 850; }
+.jour { position: relative; height: 82px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding: 0 1px 8px; font: 750 15px/1 Titre; text-align: center; }
+.jour small { font: 600 13.5px/1 Titre; color: inherit; opacity: .85; white-space: nowrap; margin-top: 3px; } .jour small b { font-weight: 850; }
 .jour > span { max-width: 100%; overflow: hidden; } .jour .banane { width: 27px; height: 27px; } .jour .icone { width: 18px; height: 18px; margin-bottom: 5px; }
 .jour.deux-noms { padding-bottom: 6px; gap: 0; } .deux-noms .banane { width: 22px; height: 22px; } .deux-noms .icone { width: 15px; height: 15px; margin-bottom: 3px; }
-.jour em { position: absolute; bottom: 26px; right: 4px; font-size: 13px; }
+.jour em { position: absolute; top: 6px; right: 6px; font-size: 13px; }
 .jour.fait { background: var(--plein); } .jour.prevu { box-shadow: inset 0 0 0 1.5px var(--feuille); color: var(--feuille); }
-.jour.rate { box-shadow: inset 0 0 0 1.5px var(--plein); color: var(--doux); padding-bottom: 20px; }
-.jour.auj { box-shadow: inset 0 0 0 2px var(--feuille); } .jour.auj:not(.fait, .prevu) { color: var(--feuille); padding-bottom: 19px; } .jour.auj.prevu { background: var(--vif); color: var(--sur-vif); box-shadow: none; }
+.jour.rate { box-shadow: inset 0 0 0 1.5px var(--plein); color: var(--doux); }
+.jour.auj { box-shadow: inset 0 0 0 2px var(--feuille); } .jour.auj:not(.fait, .prevu) { color: var(--feuille); } .jour.auj.prevu { background: var(--vif); color: var(--sur-vif); box-shadow: none; }
 .jour[aria-pressed=true]:not(.auj) { outline: 2px solid var(--encre); }
 .detail-jour { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-top: 8px; } .detail-jour + .detail-jour { margin-top: 0; border-top: 1px solid var(--case); }
 .detail-jour span { flex: 1; } .detail-jour b { display: block; font: 800 19px/1.15 Titre; } .detail-jour i { font-style: normal; font-size: 14.5px; line-height: 1.3; color: var(--doux); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .detail-jour em { font: 800 24px/1 Titre; color: var(--or); display: flex; align-items: center; } .detail-jour .icone { width: 20px; color: var(--doux); }
 .carte-jour { flex: 1; display: flex; flex-direction: column; justify-content: space-between; min-height: 148px; padding: 6px 16px; } .carte-jour .detail-jour { margin-top: 0; min-height: 68px; }
-/* Le conseil de l'orang-outan. Lui et le gorille grandissent avec la place disponible. */
-#semaine { --orang: 132px; --gorille: 104px; }
-#sage { flex: 1; min-height: 148px; position: relative; padding: 12px 14px 12px calc(var(--orang) + 12px); display: flex; flex-direction: column; justify-content: center; gap: 11px; }
-.cadre-orang { position: absolute; left: 4px; bottom: 0; width: var(--orang); }
-.dit small { display: block; line-height: 1.1; } .dit h2 { font: 850 26px/1.05 Titre; margin-top: 2px; } .dit p { font-size: 14.5px; line-height: 1.28; margin-top: 4px; color: var(--doux); text-wrap: pretty; }
-.suite-sage { display: flex; gap: 7px; } .suite-sage .grand { flex: 1 1 auto; width: auto; min-height: 46px; padding: 6px 12px; border-radius: 15px; font-size: 19px; gap: 2px; white-space: nowrap; } .suite-sage .doux { flex-grow: 0; } .suite-sage .doux:only-child { flex-grow: 1; } .suite-sage .banane { width: 24px; height: 24px; }
+/* L'orang-outan, accoudé sur la séance qu'il a préparée. */
+#semaine { --orang: 134px; --gorille: 110px; }
+#sage { flex: 1 0 auto; display: flex; flex-direction: column; }
+.accoude { position: relative; z-index: 2; display: flex; align-items: flex-end; min-height: 80px; padding: 0 0 13px calc(var(--orang) + 12px); }
+#sage .accoude .vivant { position: absolute; left: 2px; bottom: 0; width: var(--orang); }
+.dit { position: relative; background: var(--plein); border-radius: 17px; padding: 9px 13px 10px; font-size: 15px; line-height: 1.25; font-weight: 550; text-wrap: pretty; } .dit b { font-weight: 750; } .dit b::after { content: "\A"; white-space: pre; } .dit::before { content: ""; position: absolute; left: -8px; bottom: 14px; border: 9px solid transparent; border-left: 0; border-right-color: var(--plein); }
+#semaine .programme { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 13px 16px 12px; }
+.programme h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font: 850 26px/1.05 Titre; } .programme h2 small { flex: none; font: 500 14px/1 Corps; }
+.programme ul { margin: 0 !important; } .programme li { display: flex; align-items: center; gap: 8px; min-height: 36px; font: 650 18px/1.1 Titre; } .programme li + li { border-top: 1px solid var(--trait); } .programme li span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .programme li i { font-style: normal; color: var(--doux); } .programme li b { display: flex; align-items: center; gap: 5px; font-weight: 850; } .programme li .icone { width: 18px; height: 18px; color: var(--or); } .programme .tente { color: var(--feuille); }
+.suite-sage { display: flex; gap: 7px; margin: 0 !important; } .suite-sage .grand { flex: 1 1 auto; width: auto; min-height: 46px; padding: 6px 12px; border-radius: 15px; font-size: 20px; gap: 2px; white-space: nowrap; } .suite-sage .doux { flex-grow: 0; } .suite-sage .doux:only-child { flex-grow: 1; } .suite-sage .banane { width: 24px; height: 24px; }
 /* Les muscles des 7 derniers jours */
-#muscles7 { flex: .75 0 calc(var(--gorille) + 20px); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px 10px 16px; } #muscles7 .corps-singe { flex: none; height: var(--gorille); gap: 0; }
+#muscles7 { flex: .35 0 calc(var(--gorille) + 20px); display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px 10px 16px; } #muscles7 .corps-singe { flex: none; height: var(--gorille); gap: 0; }
 .tops7 { flex: 1; display: grid; gap: 9px; } .tops7 > small { line-height: 1.15; } .tops7 > span { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 8px; } .tops7 b { font: 800 18px/1 Titre; } .tops7 i { height: 9px; border-radius: 5px; background: var(--case); overflow: hidden; } .tops7 u { display: block; height: 100%; border-radius: 5px; background: var(--muscle); }
-@media (min-height: 740px) { #semaine { --gorille: 124px; } .jour { height: 84px; } .dit h2 { font-size: 29px; } .dit p { font-size: 15.5px; } .suite-sage .grand { min-height: 50px; } }
-@media (min-height: 820px) { #semaine { --orang: 156px; --gorille: 144px; } .dit h2 { font-size: 31px; } }
-@media (max-height: 690px) { #semaine { --gorille: 80px; padding-top: 14px; gap: 7px; } #semaine-dedans { gap: 7px; } .jour { height: 70px; } #sage { min-height: 134px; gap: 7px; padding-block: 9px; } #muscles7 { padding-block: 7px; } .tops7 { gap: 6px; } .avec-onglets .ecran-accueil { padding-bottom: calc(var(--nav) + 8px); } #sage .grand { min-height: 44px; } }
+/* data-serre : de 1 à 6, posé par ajuster() quand l'écran est petit. Chaque cran fait gagner un peu de hauteur. */
+#semaine:is([data-serre="2"], [data-serre="3"], [data-serre="4"], [data-serre="5"], [data-serre="6"]) { --gorille: 88px; .programme li { min-height: 31px; } .jour { height: 78px; } #muscles7 { padding-block: 8px; } .tops7 { gap: 6px; } }
+#semaine:is([data-serre="3"], [data-serre="4"], [data-serre="5"], [data-serre="6"]) { --gorille: 56px; padding-top: 19px; gap: 8px; #semaine-dedans { gap: 8px; } #muscles7 { flex-grow: .1; padding-block: 6px; } .tops7 { display: flex; flex-wrap: wrap; gap: 5px; } .tops7 > small { width: 100%; } .tops7 > span { display: block; } .tops7 span b { display: block; font-size: 15px; background: color-mix(in srgb, var(--muscle) var(--part), var(--case)); color: var(--encre); border-radius: 8px; padding: 4px 8px 5px; } .tops7 i { display: none; } }
+#semaine:is([data-serre="5"], [data-serre="6"]) { --orang: 108px; padding-top: 14px; gap: 6px; #semaine-dedans { gap: 6px; } .jour { height: 70px; padding-bottom: 6px; } .jour .banane { width: 21px; height: 21px; } .accoude { min-height: 66px; padding-bottom: 9px; } .dit { font-size: 14px; padding: 7px 11px 8px; } .programme { padding-block: 9px; gap: 3px; } .suite-sage .grand { min-height: 42px; } .programme li { min-height: 28px; } }
+[data-serre="1"] .programme li:nth-child(4), [data-serre="2"] .programme li:nth-child(4), [data-serre="3"] .programme li:nth-child(4), [data-serre="4"] .programme li:nth-child(n + 3), [data-serre="5"] .programme li:nth-child(n + 3), [data-serre="6"] .programme li:nth-child(n + 2) { display: none; }
 .actions-jour { display: flex; gap: 8px; background: var(--fond); } .actions-jour .doux { width: auto; flex: none; }
 
 /* Onglets et gorilles */
@@ -216,7 +222,7 @@ summary { cursor: pointer; min-height: 32px; display: flex; align-items: center;
 
 #message { position: fixed; z-index: 30; left: 50%; bottom: calc(var(--nav) + 12px); width: max-content; max-width: min(92vw, 448px); display: flex; align-items: center; gap: 6px; background: var(--vif); color: var(--sur-vif); border-radius: 16px; padding: 4px 8px 4px 16px; font-size: 15px; line-height: 1.25; opacity: 0; transform: translate(-50%, 16px); pointer-events: none; transition: .2s; } #message p { padding: 9px 6px 9px 0; } #message button { min-height: 44px; padding: 0 10px; font-weight: 750; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 #message.vu { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; } .avec-pied #message { bottom: calc(96px + var(--bas)); }
-@media (max-width: 374px) { .jour { font-size: 14px; } #semaine { --orang: 116px; } }
+@media (max-width: 374px) { .jour { font-size: 14px; } }
 .calme *, .calme *::before, .calme *::after { animation: none !important; transition: none !important; }
 
 /* Le corps du gorille */
