@@ -71,8 +71,10 @@ function bravo(s) {
 }
 const conseilHtml = (c) => `<div class="a-faire"><b>${net(c.titre)}</b><p>${net(c.texte)}</p><div class="suite-conseil">${c.bouton}</div></div>`;
 const nomsDe = (ids) => ids.map((id, i) => (i ? enPhrase : (n) => n)(exo(id).nom)).join(", ");
+/* Un « : » ou un « ? » ne se retrouve jamais seul en début de ligne */
+const texteNet = (t) => net(t).replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0");
 /* Une phrase où « peut-on » et « qu'est-ce » ne se coupent pas en bout de ligne */
-const sansCoupure = (t) => net(t).replace(/\S+-\S+/g, `<span class="ensemble">$&</span>`);
+const sansCoupure = (t) => texteNet(t).replace(/\S+-\S+/g, `<span class="ensemble">$&</span>`);
 /* L'orang-outan pose une question de philosophie, la même toute la journée. On la touche pour lire ce qu'en dit un philosophe. */
 function questionHtml() {
   const [theme, question] = piocherDuJour(TEXTES.questions);
@@ -80,7 +82,7 @@ function questionHtml() {
 }
 ACTIONS.reflechir = () => {
   const [theme, question, idee, suite, auteur, oeuvre] = piocherDuJour(TEXTES.questions);
-  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${net(idee)}</p><p>${net(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
+  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${texteNet(idee)}</p><p>${texteNet(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
 };
 ACTIONS.pasFaite = (b) => { regler1("pasFaite", b.dataset.v); majSemaine(); };
 ACTIONS.refaireAujourdhui = (b) => ouvrirSeance(modeles()[b.dataset.v], aujourdhui());
