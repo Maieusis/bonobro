@@ -232,3 +232,57 @@ function semainesDaffilee(seances, jour) {
   while (semaines.has(l)) { n++; l = plusJours(l, -7); }
   return n;
 }
+
+/* La toile des points forts : sa force estimée sur chaque partie du corps, comparée aux gens qui s'entraînent.
+   Repères arrondis d'après les tableaux publics de strengthlevel.com : [charge maximale médiane d'un homme de 78 kg, celle d'une femme de 66 kg, écart].
+   Les haltères se notent pour un seul haltère. Au poids du corps, le repère compte la personne et le poids ajouté.
+   Les machines changent d'une salle à l'autre, elles pèsent donc deux fois moins dans le résultat. */
+const AXES = {
+  pecs: { nom: "Pecs", les: "les pecs", libre: { "developpe-couche": [96, 51, .4], "developpe-incline": [86, 43, .42], "developpe-couche-halteres": [38, 20, .45], dips: [127, 83, .24] }, machine: { "chest-press": [86, 38, .5], "pec-deck": [85, 40, .48] } },
+  epaules: { nom: "Épaules", les: "les épaules", libre: { "developpe-militaire": [63, 33, .38], "developpe-epaules-halteres": [30, 15, .44], "elevations-laterales": [16, 9, .52] }, machine: { "shoulder-press": [73, 31, .55] } },
+  bras: { nom: "Bras", les: "les bras", libre: { "curl-barre": [45, 24, .48], "curl-halteres": [21, 12, .55], "curl-marteau": [23, 12, .46], "curl-pupitre": [43, 25, .46] }, machine: { "triceps-corde": [44, 25, .53] } },
+  cuisses: { nom: "Cuisses", les: "les cuisses", libre: { squat: [131, 76, .39] }, machine: { presse: [227, 151, .47], "hack-squat": [152, 92, .52] } },
+  fessiers: { nom: "Fessiers et ischios", les: "les fessiers et les ischios", libre: { "souleve-de-terre": [154, 91, .37], "souleve-roumain": [123, 69, .39], "hip-thrust": [140, 102, .52] }, machine: { "leg-curl": [80, 49, .43] } },
+  dos: { nom: "Dos", les: "le dos", libre: { "rowing-barre": [87, 44, .4], tractions: [109, 74, .2], "t-bar": [81, 44, .47], "rowing-haltere": [41, 22, .44] }, machine: { "tirage-vertical": [82, 47, .36], "tirage-horizontal": [84, 48, .39] } },
+};
+/* Le profil : { sexe: "h" ou "f", poids, naissance (année, facultative) }. Rend null s'il manque de quoi comparer. */
+function lireProfil(p) {
+  const annee = new Date().getFullYear();
+  if (!["h", "f"].includes(p?.sexe) || !(p.poids >= 30 && p.poids <= 250)) return null;
+  return { sexe: p.sexe, poids: p.poids, age: p.naissance >= annee - 99 && p.naissance <= annee - 12 ? annee - p.naissance : null };
+}
+/* Ce qu'on garde de sa force avec l'âge, par rapport à 35 ans (haltérophiles vétérans, étude PMC7028478) */
+function forceSelonAge(age, sexe) {
+  if (!age || age <= 35) return 1;
+  if (age <= 40) return 1 - .01 * (age - 35);
+  return Math.max(.4, .95 - (age - 40) * (sexe === "f" ? .0175 : .0115));
+}
+/* Charge maximale estimée à partir d'une série (formule d'Epley). Au-delà de 15 répétitions, elle ne veut plus rien dire. */
+const maxEstime = (kg, reps) => reps > 1 ? kg * (1 + Math.min(reps, 15) / 30) : kg;
+/* Pour chaque axe : z, l'écart avec la médiane (0 = au milieu), plus = part des gens qu'il dépasse, et les exercices qui ont compté. */
+function pointsForts(seances, profil, jour) {
+  const debut = plusJours(jour, -120), tops = {}, r = {};
+  for (const s of seances) if (s.date >= debut && s.date <= jour) for (const l of lignesFaites(s)) {
+    const corps = l.exo === "tractions" || l.exo === "dips", kg = corps ? (l.reps ? profil.poids + (l.lest || 0) : 0) : l.charge;
+    if (!kg) continue;
+    const max = maxEstime(kg, l.reps);
+    if (!(tops[l.exo]?.max >= max)) tops[l.exo] = { max, ligne: l };
+  }
+  const f = profil.sexe === "f", echelle = Math.pow(profil.poids / (f ? 66 : 78), .8) * forceSelonAge(profil.age, profil.sexe);
+  for (const [id, axe] of Object.entries(AXES)) {
+    let total = 0, parts = 0; const exos = [];
+    for (const [part, liste] of [[1, axe.libre], [.5, axe.machine]]) for (const [exo, [h, fe, ecart]] of Object.entries(liste)) {
+      if (!tops[exo]) continue;
+      total += part * Math.log(tops[exo].max / ((f ? fe : h) * echelle)) / ecart; parts += part;
+      exos.push({ exo, ligne: tops[exo].ligne });
+    }
+    if (parts) { const z = Math.max(-3, Math.min(3, total / parts)); r[id] = { z, plus: 1 / (1 + Math.exp(-1.7 * z)), exos }; }
+  }
+  return r;
+}
+/* Son point fort, et l'endroit où il a le plus à gagner. Rien si tout se tient : dans ce cas, il est équilibré. */
+function fortEtFaible(points) {
+  const l = Object.entries(points).sort((a, b) => b[1].z - a[1].z);
+  if (l.length < 3) return null;
+  return l[0][1].z - l.at(-1)[1].z < .5 ? { equilibre: true } : { fort: l[0][0], faible: l.at(-1)[0] };
+}

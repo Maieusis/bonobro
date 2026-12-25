@@ -42,8 +42,8 @@ function boutiqueHtml() {
     <div class="deux-cabines" role="group" aria-label="Qui habiller">${[["chimp", "Le chimpanzé"], ["orang", "Le vieux"]].map(([q, n]) => `<button data-a="cabine" data-v="${q}" aria-pressed="${q === cabine}">${n}</button>`).join("")}</div>
     <div class="vitrine">${vivant(cabine, surLui(cabine))}<div><p class="gain">${nombre(s)} ${banane()}</p><p class="bulle-fixe">${net(ditBoutique)}</p></div></div>
     <div class="articles">${ARTICLES.filter((x) => pourQui(x) === cabine).map((x) => `<button data-a="article" data-v="${x.id}" aria-pressed="${x.id === essaye || (!essaye && b.porte.includes(x.id))}"><img src="images/boutique/${x.id}-vignette.webp" alt=""><b>${x.nom}</b><small>${etat(x)}</small></button>`).join("")}</div>
-    <section class="carte coffret"><img class="banane" src="images/coffret.webp" alt="">${b.coffret ? `<h2>Ton coffret de bananes</h2><p>Débloqué le ${dateCourte(b.coffret)}, il arrive chez toi, pour de vrai.</p><button class="grand doux" data-a="prevenirCoffret">Prévenir pour la livraison</button>`
-      : `<h2>Le coffret de bananes</h2><p>C'est un vrai coffret de bananes, livré chez toi pour de vrai.</p><div class="jauge"><i style="width:${Math.min(100, Math.round(s / PRIX_COFFRET * 100))}%"></i></div><button class="grand ${s >= PRIX_COFFRET ? "" : "doux"}" data-a="acheterCoffret">${nombre(PRIX_COFFRET)} ${banane()}</button>`}</section>
+    <section class="carte coffret"><img class="banane" src="images/coffret.webp" alt="">${b.coffret ? `<h2>Ton coffret de bananes</h2><p>Débloqué le ${dateCourte(b.coffret)}. ${net(TEXTES.coffret)}</p>`
+      : `<h2>Le coffret de bananes</h2><p>Un vrai coffret de bananes, à manger pour de vrai.</p><div class="jauge"><i style="width:${Math.min(100, Math.round(s / PRIX_COFFRET * 100))}%"></i></div><button class="grand ${s >= PRIX_COFFRET ? "" : "doux"}" data-a="acheterCoffret">${nombre(PRIX_COFFRET)} ${banane()}</button>`}</section>
     <section class="carte"><h2>${net(g.nom)}</h2>${g.suivant ? `<div class="jauge"><i style="width:${Math.round((t - g.seuil) / (g.suivant.seuil - g.seuil) * 100)}%"></i></div><p class="explique">Encore ${nombre(g.suivant.seuil - t)} bananes à gagner avant de devenir « ${net(g.suivant.nom)} ». Celles que tu dépenses comptent quand même.</p>` : `<p class="explique">Tu es tout en haut de l'arbre.</p>`}
       <p class="explique">Chaque exercice rapporte ${BANANES_EXO} bananes quand tu valides ta séance. Si tu soulèves plus lourd que jamais, c'est ${BANANES_RECORD} de plus.</p></section></div>
     ${a ? `<div class="pied">${s >= a.prix ? `<button class="grand" data-a="acheter">Acheter, ${nombre(a.prix)} ${banane()}</button>` : `<button class="grand doux" disabled>Il te manque ${nombre(a.prix - s)} ${banane()}</button>`}</div>` : ""}`;
@@ -68,7 +68,7 @@ ACTIONS.acheter = async () => {
 };
 ACTIONS.acheterCoffret = () => {
   if (solde() < PRIX_COFFRET) { ditBoutique = auHasard(TEXTES.chimpanze.coffretLoin); majBoutique(); $(".liste", feuilles.at(-1).el).scrollTo({ top: 0, behavior: calme.matches ? "auto" : "smooth" }); return; }
-  ouvrirFeuille(() => `${enteteFeuille("Le coffret, pour de vrai ?")}<p>Il coûte ${nombre(PRIX_COFFRET)} bananes, et il arrive chez toi.</p><div class="espace"></div><button class="grand" data-a="confirmerCoffret">Je le veux</button>`, { titre: "Le coffret de bananes" });
+  ouvrirFeuille(() => `${enteteFeuille("Le coffret, pour de vrai ?")}<p>Il te coûte ${nombre(PRIX_COFFRET)} bananes, et tu reçois les vraies.</p><div class="espace"></div><button class="grand" data-a="confirmerCoffret">Je le veux</button>`, { titre: "Le coffret de bananes" });
 };
 ACTIONS.confirmerCoffret = async () => {
   const b = boutique();
@@ -78,11 +78,5 @@ ACTIONS.confirmerCoffret = async () => {
   crier("gorille");
   ditBoutique = auHasard(TEXTES.chimpanze.coffretGagne);
   majBoutique();
-  ACTIONS.prevenirCoffret();
-};
-/* L'appli n'envoie rien toute seule : elle prépare le message, et c'est lui qui l'envoie */
-ACTIONS.prevenirCoffret = () => ouvrirFeuille(() => `${enteteFeuille("Préviens pour la livraison")}<p>Envoie ce message à la personne qui t'a offert l'appli, elle s'occupe du reste.</p><p class="bulle-fixe">${net(TEXTES.coffret)}</p><button class="grand" data-a="envoyerCoffret">Envoyer</button>`, { titre: "Prévenir pour la livraison" });
-ACTIONS.envoyerCoffret = async () => {
-  try { await navigator.share({ text: TEXTES.coffret }); fermerFeuille(); }
-  catch (e) { if (e.name !== "AbortError") location.href = `sms:?body=${encodeURIComponent(TEXTES.coffret)}`; }
+  ouvrirFeuille(() => `${enteteFeuille("Coffret débloqué")}<div class="coffret-gagne"><img src="images/coffret.webp" alt=""></div><p>${net(TEXTES.coffret)}</p><div class="espace"></div><button class="grand" data-a="fermerFeuille">Ça marche</button>`, { titre: "Coffret débloqué" });
 };

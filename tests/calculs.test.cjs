@@ -1,7 +1,7 @@
 /* Lancer avec : node --test tests/ */
 const test = require("node:test"), ok = require("node:assert/strict"), fs = require("fs"), path = require("path");
 const lis = (f) => fs.readFileSync(path.join(__dirname, "../js", f), "utf8");
-const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, palierDe, remplacants }`)();
+const A = new Function(lis("bibliotheque.js") + lis("calculs.js") + `;return { BIBLIOTHEQUE, MUSCLES, MESURES, memoire, valeurs, resume, relireRecords, bananes, gradeDe, repartition, nomSeance, semainesDaffilee, plusJours, lundiDe, GRADES, GROUPES, kilosDe, dernierTravail, lectures, nomCourt, courbeDe, palierDe, remplacants, AXES, lireProfil, pointsForts, fortEtFaible, forceSelonAge }`)();
 const exos = new Map(A.BIBLIOTHEQUE.map((e) => [e.id, e]));
 let n = 0;
 const l = (exo, plus = {}) => ({ k: "k" + ++n, exo, fait: true, ...plus });
@@ -101,4 +101,16 @@ test("machine prise : le même muscle, ses exercices habituels d'abord, jamais u
   const connu = [s("2026-12-01", [l("chest-press", { charge: 55 })])];
   ok.equal(A.remplacants("developpe-couche", connu, exos)[0].id, "chest-press");
   ok.ok(!A.remplacants("developpe-couche", connu, exos, ["chest-press"]).some((x) => x.id === "chest-press"));
+});
+
+test("la toile compare à son poids, à son sexe et à son âge, sans jamais demander la taille", () => {
+  for (const a of Object.values(A.AXES)) for (const id of Object.keys({ ...a.libre, ...a.machine })) ok.ok(exos.has(id), id);
+  const j = "2026-12-20", force = (seances, p) => A.pointsForts(seances, { age: null, ...p }, j), h = { sexe: "h", poids: 78 };
+  const un = [s("2026-12-10", [l("developpe-couche", { charge: 96, series: 1, reps: 1 })])];
+  ok.ok(Math.abs(force(un, h).pecs.z) < .01); ok.ok(Math.abs(force(un, h).pecs.plus - .5) < .01);
+  ok.ok(force(un, { ...h, poids: 100 }).pecs.z < 0); ok.ok(force(un, { sexe: "f", poids: 66 }).pecs.z > 1); ok.ok(force(un, { ...h, age: 60 }).pecs.z > .5);
+  ok.deepEqual(Object.keys(force(un, h)), ["pecs"]); ok.deepEqual(force([s("2026-06-01", [l("squat", { charge: 100, series: 3, reps: 8 })])], h), {});
+  const trois = [s("2026-12-10", [l("developpe-couche", { charge: 100, series: 3, reps: 8 }), l("squat", { charge: 60, series: 3, reps: 8 }), l("tractions", { series: 3, reps: 8 })])];
+  ok.deepEqual(A.fortEtFaible(force(trois, h)), { fort: "pecs", faible: "cuisses" }); ok.equal(A.fortEtFaible(force(un, h)), null);
+  ok.equal(A.lireProfil({ sexe: "h" }), null); ok.equal(A.lireProfil({ sexe: "h", poids: 5 }), null); ok.equal(A.lireProfil(null), null); ok.equal(A.lireProfil({ sexe: "f", poids: 60 }).age, null);
 });

@@ -20,6 +20,8 @@ const CHAMPS = {
   lest: { nom: "Poids ajouté", unite: "kg", pas: 1, min: 0, max: 999, defaut: null, depart: 1, decimal: true },
   secondes: { nom: "Durée", unite: "s", pas: 5, min: 5, max: 3600, defaut: 30 },
   semaines: { nom: "Semaines", pas: 1, min: 1, max: 12, defaut: 4 },
+  poids: { nom: "Ton poids", unite: "kg", pas: 1, min: 30, max: 250, defaut: null, depart: 70, decimal: true },
+  age: { nom: "Ton âge", unite: "si tu veux", pas: 1, min: 12, max: 99, defaut: null, depart: 30 },
   minutes: { nom: "Durée", unite: "min", pas: 1, min: 1, max: 600, defaut: 20 },
 };
 const MESURES = {

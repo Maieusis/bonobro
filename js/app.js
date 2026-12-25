@@ -28,8 +28,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* Une valeur réglable appartient à une ligne de séance, ou au record d'un exercice */
-const regler = (cible, champ, v, clavier) => (REGLABLES[cible]?.ecrire || ((x) => reglerLigne(cible, champ, x, clavier)))(v, clavier);
-const lire = (cible, champ) => REGLABLES[cible] ? REGLABLES[cible].lire() : lireLigne(cible, champ);
+const regler = (cible, champ, v, clavier) => (REGLABLES[cible]?.ecrire || ((x) => reglerLigne(cible, champ, x, clavier)))(v, clavier, champ);
+const lire = (cible, champ) => REGLABLES[cible] ? REGLABLES[cible].lire(champ) : lireLigne(cible, champ);
 
 let repete;
 /* En restant appuyé, on avance d'abord d'un pas, puis de cinq en cinq pour les grosses charges */

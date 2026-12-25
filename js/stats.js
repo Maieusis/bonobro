@@ -17,6 +17,7 @@ ECRANS.stats = () => {
   if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
   return `${bascule(PERIODES, periode, "periode", "Période")}${periode === "semaine" ? `<div class="deux-semaines">${bascule(SEMAINES, depuisLundi() ? "lundi" : "glissante", "semaineStats", "Quelle semaine")}</div>` : ""}
     <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<p class="combien">${phrasePeriode(dans.length)}</p><div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
+    <section class="carte" id="toile">${sectionToile()}</section>
     ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">${depuisLundi() ? "Pas encore de séance depuis lundi." : "Pas de séance sur cette période."}</p>`}
     ${sectionRecords(meilleurs)}`;
 };
@@ -56,6 +57,45 @@ function montrerMuscle(m) {
 ACTIONS.muscleVu = (b) => montrerMuscle(b.dataset.v);
 ACTIONS.tousMuscles = () => { tousMuscles = true; $("#detail-corps").innerHTML = detailCorps(seancesPeriode()); };
 document.addEventListener("click", (e) => { const v = e.target.closest?.(".grand-corps .vue-corps"); if (v) montrerMuscle(muscleTouche(v, e.clientX, e.clientY)); });
+
+/* La toile : ses points forts par rapport aux gens qui s'entraînent, à son poids. Le trait en pointillé est le milieu du classement. */
+let axeVu = null;
+const profil = () => lireProfil(reglage("profil", null));
+function toileHtml(points) {
+  const ids = Object.keys(AXES), L = 300, c = L / 2, R = 104, rayon = (z) => R * Math.max(.1, Math.min(1, .5 + z * .28));
+  const xy = (i, r) => { const a = i * 2 * Math.PI / ids.length - Math.PI / 2; return [c + r * Math.cos(a), c + r * Math.sin(a)]; };
+  const tour = (r) => ids.map((_, i) => xy(i, r).map((v) => v.toFixed(1)).join()).join(" "), connus = ids.map((id, i) => points[id] && { id, p: xy(i, rayon(points[id].z)) }).filter(Boolean);
+  return `<div class="toile"><svg viewBox="0 0 ${L} ${L}" aria-hidden="true">${[1, .75, .25].map((k) => `<polygon class="fil" points="${tour(R * k)}"/>`).join("")}${ids.map((_, i) => `<path class="fil" d="M${c},${c}L${xy(i, R).join()}"/>`).join("")}<polygon class="milieu" points="${tour(R * .5)}"/>
+    ${connus.length > 2 ? `<polygon class="force" points="${connus.map(({ p }) => p.map((v) => v.toFixed(1)).join()).join(" ")}"/>` : ""}${connus.map(({ id, p }) => `<circle class="${id === axeVu ? "vu" : ""}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${id === axeVu ? 7 : 4.5}"/>`).join("")}</svg>
+    ${ids.map((id, i) => { const [x, y] = xy(i, R + 25); return `<button data-a="axe" data-v="${id}" aria-pressed="${id === axeVu}" class="${points[id] ? "" : "inconnu"}" style="left:${(x / L * 100).toFixed(1)}%;top:${(y / L * 100).toFixed(1)}%">${AXES[id].nom}</button>`; }).join("")}</div>`;
+}
+function sectionToile() {
+  const p = profil();
+  if (!p) return `<h2>Tes points forts</h2>${toileHtml({})}<p class="explique">Dis-moi combien tu pèses et je te montre où t'es fort par rapport aux gens qui s'entraînent, et où t'as le plus à gagner.</p><button class="grand" data-a="profil">Voir ma toile</button>`;
+  const points = pointsForts(toutesSeances(), p, aujourdhui()), f = fortEtFaible(points), a = axeVu && points[axeVu], dix = a && Math.round(a.plus * 10);
+  const texte = axeVu ? a ? `<b>${AXES[axeVu].nom}</b> ${dix < 1 ? "Tu débutes ici, c'est là que tu vas progresser le plus vite." : dix > 9 ? "T'es plus fort ici que presque tout le monde à la salle." : `À ton poids, tu soulèves plus que ${dix} ${dix > 1 ? "personnes" : "personne"} sur 10 à la salle.`}<small>${a.exos.map(({ exo: id, ligne }) => `${net(exo(id).nom)}, ${resume(ligne, exo(id).mesure)}`).join("<br>")}</small>`
+      : `<b>${AXES[axeVu].nom}</b> Rien à comparer pour l'instant. Note tes poids sur un exercice comme « ${exo(Object.keys(AXES[axeVu].libre)[0]).nom} » et cette partie se remplira.`
+    : !f ? `<b>Ta toile se remplit</b> Il me faut les poids d'au moins trois parties du corps pour la dessiner.`
+    : f.equilibre ? `<b>T'es équilibré</b> Aucune partie de ton corps n'est à la traîne, continue comme ça.`
+    : `<b>Ton point fort, c'est ${AXES[f.fort].les}</b> Là où t'as le plus à gagner, c'est ${AXES[f.faible].les}.`;
+  return `<h2>Tes points forts<button class="rond" data-a="profil" aria-label="Modifier mon poids">${icone("crayon")}</button></h2>${toileHtml(points)}<p class="milieu-dit"><i></i>La moyenne des gens qui s'entraînent</p><p class="lecture-barre" aria-live="polite">${texte}</p>`;
+}
+const majToile = () => { const t = $("#toile"); if (t) t.innerHTML = sectionToile(); };
+ACTIONS.axe = (b) => { if (!profil()) return ACTIONS.profil(); const id = b.dataset.v; axeVu = axeVu === id ? null : id; majToile(); $(`[data-a=axe][data-v=${id}]`).focus({ preventScroll: true }); };
+/* Son profil se demande ici, là où il sert, et jamais au premier lancement */
+ACTIONS.profil = () => {
+  const annee = new Date().getFullYear(), avant = reglage("profil", null), p = { sexe: null, poids: null, naissance: null, ...avant };
+  const pret = () => { const b = $("[data-a=garderProfil]"); if (b) b.disabled = !lireProfil(p); };
+  REGLABLES.profil = {
+    lire: (champ) => champ === "age" ? p.naissance && annee - p.naissance : p.poids,
+    ecrire: (v, clavier, champ) => { if (champ === "age") p.naissance = v && annee - v; else p.poids = v; if (!clavier) $(`#i-profil-${champ}`).value = v != null ? nombre(v) : ""; pret(); },
+  };
+  ACTIONS.sexe = (b) => { p.sexe = b.dataset.v; for (const x of document.querySelectorAll("[data-a=sexe]")) x.setAttribute("aria-pressed", x === b); pret(); };
+  ACTIONS.garderProfil = async () => { if (!lireProfil(p)) return; await regler1("profil", p); axeVu = null; await fermerFeuille(); majToile(); };
+  ouvrirFeuille(() => `${enteteFeuille("Pour te comparer")}<p class="explique">On compare pas la force d'une personne de 50 kg à celle d'une personne de 90 kg. Ça reste sur ton téléphone, personne d'autre le voit.</p>
+    <div class="bascule" role="group" aria-label="Homme ou femme">${[["h", "Homme"], ["f", "Femme"]].map(([v, n]) => `<button data-a="sexe" data-v="${v}" aria-pressed="${p.sexe === v}">${n}</button>`).join("")}</div>
+    <div class="compteurs">${compteur("poids", p.poids, null, "profil")}${compteur("age", p.naissance && annee - p.naissance, null, "profil")}</div><button class="grand" data-a="garderProfil" ${lireProfil(p) ? "" : "disabled"}>C'est bon</button>`, { titre: "Pour te comparer" });
+};
 
 /* Ses bananes au fil du temps : par jour, par semaine ou par mois selon la période */
 function tranches(dans) {

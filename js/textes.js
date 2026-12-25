@@ -184,8 +184,8 @@ const TEXTES = {
   /* Le cadeau du premier lancement. Le mot s'affiche quand le paquet s'ouvre. */
   cadeau: { titre: "Joyeux Noël !", mot: "C'est ton appli pour la salle. On l'a faite avec les pieds, mais elle marche super bien." },
 
-  /* Le message prêt à envoyer quand il s'offre le coffret de bananes */
-  coffret: "J'ai débloqué le coffret de bananes sur BonoBro, j'attends ma livraison !",
+  /* Quand il a débloqué le coffret de bananes. L'appli n'envoie rien, c'est à lui d'écrire. */
+  coffret: "La livraison est pas automatique, faut pas abuser non plus. Envoie juste un message à celui qui t'a offert l'appli.",
 
   /* Une anecdote par jour, en bas de l'accueil. Toutes vérifiées, merci de ne pas en inventer. */
   anecdotes: [
