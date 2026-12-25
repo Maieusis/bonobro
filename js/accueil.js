@@ -79,8 +79,8 @@ function questionHtml() {
   return `<button class="carte loge ${question.length > 52 ? "longue" : ""}" id="sage" data-a="reflechir">${vivant("orang")}<small>Philosophie : ${net(minuscule(theme))}</small><b>${sansCoupure(question)}</b><span>Lire la réflexion${icone("suivant")}</span></button>`;
 }
 ACTIONS.reflechir = () => {
-  const [theme, question, idee, suite, ouverte, auteur, oeuvre] = piocherDuJour(TEXTES.questions);
-  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${net(idee)}</p><p>${net(suite)}</p><p class="ouverte">${sansCoupure(ouverte)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
+  const [theme, question, idee, suite, auteur, oeuvre] = piocherDuJour(TEXTES.questions);
+  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${net(idee)}</p><p>${net(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
 };
 ACTIONS.pasFaite = (b) => { regler1("pasFaite", b.dataset.v); majSemaine(); };
 ACTIONS.refaireAujourdhui = (b) => ouvrirSeance(modeles()[b.dataset.v], aujourdhui());
