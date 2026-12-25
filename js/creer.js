@@ -41,15 +41,13 @@ ECRANS.creer = () => {
     ${types.length ? `<h2 class="sous-titre">Mes séances préenregistrées</h2><ul class="departs">${types.map(carteModele).join("")}</ul>` : ""}
     ${types.length || rec.length ? "" : `<section class="vide-page">${vivant("chimp")}<h2>On fait quoi ?</h2><p>Touche les exercices que tu fais, c'est tout.</p></section>`}
     ${rec.length ? `<h2 class="sous-titre second">Refaire une séance récente</h2><ul class="bloc-liste">${rec.map((m, i) => rangModele(m, i + types.length)).join("")}</ul>` : ""}
-    <div class="pied"><button class="grand doux" data-a="ecrireSeance">${icone("crayon")} Écrire</button><button class="grand choisir" data-a="choisirSeance">Choisir mes exercices</button></div>`;
+    <div class="pied"><button class="grand" data-a="choisirSeance">${icone("plus")} Nouvelle séance</button></div>`;
 };
 ACTIONS.prendreModele = (b) => ouvrirSeance(modeles()[b.dataset.v], creation.date, true);
-async function composer(ecrire) {
-  const { date } = creation, r = await choisirExos({ titre: "Mes exercices", bouton: "C'est bon", ecrire });
+ACTIONS.choisirSeance = async () => {
+  const { date } = creation, r = await choisirExos({ titre: "Nouvelle séance", bouton: "C'est bon" });
   if (r?.ids.length) ouvrirSeance({ exos: r.ids, chiffres: r.chiffres }, date, true);
-}
-ACTIONS.choisirSeance = () => composer(false);
-ACTIONS.ecrireSeance = () => composer(true);
+};
 /* La séance choisie s'ouvre. Pour aujourd'hui ou un jour passé, elle attend d'être validée. Pour plus tard, d'être confirmée. */
 async function ouvrirSeance(m, date, remplacer) {
   const s = nouvelleSeance(date, m.exos.map((x) => nouvelleLigne(x, m.chiffres?.[x])), { nom: m.nom || "", type: m.type || null, ...(date > aujourdhui() && { brouillon: true }) });

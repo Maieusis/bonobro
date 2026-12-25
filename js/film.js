@@ -226,7 +226,7 @@ const chimp = (() => {
   const neuve = () => { const t = document.createElement("canvas"); t.width = SCENE.l; t.height = SCENE.h; t.setAttribute("aria-hidden", "true"); return t; };
   const lecteurs = {};
   let toile = neuve(), actif = null, vuA = 0, essais = 0;
-  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 2, boucle = 0, montre = false;
+  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 2, boucle = 0, montre = false, fixe = false;
 
   function preparer() {
     if (gl) return gl;
@@ -261,8 +261,9 @@ const chimp = (() => {
     for (const id of ["casquette", "chapeau", "bonnet"]) poser(id, "t");
     return l;
   }
-  const visible = () => toile.isConnected && !document.hidden && !calme.matches && !feuilles.length;
-  async function jouer(nom) {
+  /* Il est sur le bandeau de l'accueil, ou sur la carte de la fête quand une séance vient d'être validée */
+  const visible = () => toile.isConnected && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
+  async function jouer(nom, vitesse = 1) {
     const n = ++boucle;
     try {
       const v = await lecteur(nom);
@@ -271,10 +272,8 @@ const chimp = (() => {
       /* Un seul film à la fois. Redemander celui qui tourne ne doit surtout pas l'arrêter. */
       if (actif && actif !== v) { actif.voulu = false; actif.pause(); }
       actif = v;
-      /* Assis, il glisse au milieu de l'écran pour étirer ses deux bras sans qu'ils dépassent */
-      $("#chimp")?.parentNode.classList.toggle("assis", nom === "assoit" || nom === "etire");
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
-      v.voulu = true;
+      v.voulu = true; v.defaultPlaybackRate = v.playbackRate = vitesse;
       await v.play();
       let dernier = -1;
       const suivante = () => {
@@ -289,15 +288,17 @@ const chimp = (() => {
   }
   /* Un film se termine : la suite prévue, ou encore un tour allongé, ou il se redresse */
   function enchainer() {
+    /* Une pause : il garde la pose et fixe celui qui l'a embêté */
+    if (typeof suite[0] === "number") { const n = boucle; fixe = true; return setTimeout(() => { fixe = false; if (n === boucle) enchainer(); }, suite.shift()); }
     if (suite.length) return jouer(suite.shift());
     if (!REPOS.includes(etat)) { tours = 0; prevus = 2 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
     /* Il s'étire la tête en arrière : ses lunettes ou son chapeau ne suivraient pas, il s'en passe */
-    if (++tours >= prevus && !$("#bulle") && !vexe()) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
+    if (++tours >= prevus && !$("#bulle")) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
     jouer(auRepos(tours));
   }
   /* Même surveillance que pour les autres singes */
   veilles.push(() => {
-    if (!visible() || !actif || refuse) { vuA = performance.now(); return; }
+    if (!visible() || !actif || refuse || fixe) { vuA = performance.now(); return; }
     if (performance.now() - vuA < FIGE) return;
     vuA = performance.now();
     if (actif.ended) return enchainer();
@@ -308,7 +309,7 @@ const chimp = (() => {
   addEventListener("visibilitychange", reprendre, true);
   return {
     /* Pose le film dans l'accueil, ou le retrouve là où il en était */
-    installer() { const c = $("#chimp"); if (!c) return; if (toile.parentNode !== c) c.append(toile); reprendre(); },
+    installer(film) { const c = $("#chimp-fete") || $("#chimp"); if (!c) return; if (toile.parentNode !== c) c.append(toile); if (film !== "banane" || !this.banane()) reprendre(); },
     reprendre,
     allonge: () => REPOS.includes(etat) || etat === "banane",
     etat: () => etat,
@@ -316,5 +317,7 @@ const chimp = (() => {
     /* Avec sa chaîne, il ne mange pas : la banane passerait derrière */
     banane() { if (!REPOS.includes(etat) || tenue().some((id) => id === "tatouage" || id === "chaine") || calme.matches || !montre) return false; suite = []; tours = 0; jouer("banane"); return true; },
     montrer(nom, ...apres) { suite = apres; jouer(nom); },
+    /* Trop touché : il se redresse d'un coup, te fixe, puis se recouche */
+    fixer() { suite = [5200, "recouche"]; tours = 0; jouer("assoit", 1.7); },
   };
 })();

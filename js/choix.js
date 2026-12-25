@@ -10,8 +10,8 @@ function habituels() {
 }
 
 /* Rend { ids, chiffres } : les exercices choisis et, s'il les a écrits, leurs chiffres. Rend null si on referme sans rien ajouter.
-   un : on en choisit un seul, et la liste se referme aussitôt. ecrire : le clavier s'ouvre tout de suite. */
-function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des exercices", bouton = "Ajouter", ecrire = false, avecChiffres = true } = {}) {
+   un : on en choisit un seul, et la liste se referme aussitôt. */
+function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des exercices", bouton = "Ajouter", avecChiffres = true } = {}) {
   return new Promise((ok) => {
     choix = { deja: new Set(deja), pris: [], groupe, q: "", un, bouton, avecChiffres, ok, resultat: null, fois: comptes(toutesSeances()), compris: [], refus: new Set(), echanges: {} };
     const f = ouvrirFeuille(() => `${enteteFeuille(titre)}
@@ -21,7 +21,6 @@ function choisirExos({ deja = [], un = false, groupe = "", titre = "Ajouter des 
       <div class="liste" id="liste-choix">${listeChoix()}</div>
       <div class="pied" id="pied-choix">${piedChoix()}</div>`, { pleine: true, titre });
     choix.feuille = f;
-    if (ecrire) $("#recherche-exo", f.el).focus();
     $(".puces [aria-pressed=true]", f.el)?.scrollIntoView({ inline: "center", block: "nearest" });
     f.apres.push(() => { const r = choix.resultat; choix = null; ok(r); });
   });

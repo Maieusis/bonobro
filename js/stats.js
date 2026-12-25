@@ -71,7 +71,7 @@ function tranches(dans) {
   return r;
 }
 function sectionBananes(dans, battus) {
-  const gagnes = parisGagnes(toutesSeances(), D.exos, aujourdhui()), somme = (s) => s.reduce((n, x) => n + bananesDe(x, battus) + (gagnes.has(x.id) ? BANANES_PARI : 0), 0);
+  const somme = (s) => s.reduce((n, x) => n + bananesDe(x, battus), 0);
   const l = tranches(dans).map((t) => { const s = dans.filter((x) => x.date >= t.de && x.date <= t.a); return { ...t, s, v: somme(s) }; }), max = Math.max(...l.map((t) => t.v), 1), total = somme(dans);
   const i = barreVue ?? l.findLastIndex((t) => t.v), t = l[i], ex = t?.s.reduce((n, s) => n + lignesFaites(s).length, 0);
   return `<h2>Tes bananes</h2><p class="total-bananes">${nombre(total)} ${banane()}</p>

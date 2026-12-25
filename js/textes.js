@@ -2,6 +2,22 @@
    Chaque liste peut contenir autant de phrases qu'on veut, l'appli en choisit une et évite de se répéter.
    Garde les guillemets autour de chaque phrase et la virgule à la fin. */
 const TEXTES = {
+  /* L'orang-outan, quand il conseille une séance sur l'accueil. {temps} devient « trois jours » ou « deux semaines ». */
+  orang: {
+    conseil: [
+      "À ta place je ferais ça aujourd'hui, la dernière fois c'était il y a {temps}.",
+      "T'as eu {temps} pour récupérer, normalement t'es prêt.",
+      "Ça te dit ? Tu l'as pas faite depuis {temps}.",
+      "C'est celle que t'as le moins faite ces derniers jours.",
+    ],
+    longtemps: [
+      "Tu l'as pas faite depuis {temps}, faudrait peut-être s'y remettre.",
+      "J'ai l'impression que tu l'évites un peu celle-là, non ?",
+      "La dernière fois c'était il y a {temps}, je dis ça je dis rien.",
+      "Tu l'as un peu laissée tomber, ce serait bien de la refaire.",
+    ],
+    enCours: ["Prends ton temps, tu la valides quand t'as fini.", "Je bouge pas d'ici, valide-la quand t'as fini."],
+  },
   /* Le chimpanzé, dans sa bulle sur l'accueil et à la fin d'une séance */
   chimpanze: {
     ouvre: [

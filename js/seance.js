@@ -20,13 +20,25 @@ ECRANS.seance = (id) => {
   if (!s) return null;
   const n = s.exos.length, futur = s.date > aujourdhui();
   return `${tete(nomSeance(s, D.exos), s.validee ? quand(s.date) : "", `<button class="rond" data-a="menuSeance" aria-label="Autres actions">${icone("menu")}</button>`)}
-    ${s.validee ? bilanHtml(s) : choixJour(s.date)}
+    ${s.validee ? bilanHtml(s) : enCours(s) ? `<p class="en-cours"><i></i>Séance en cours<span>depuis ${heure(s.debut)}</span></p>` : choixJour(s.date)}
     <ul class="lignes" data-tri="seance">${s.exos.map((l) => ligneHtml(l, s)).join("")}</ul>
     <button class="ajouter" data-a="ajouterExos">${icone("plus")} Ajouter ${n ? "un exercice" : "des exercices"}</button>
     ${suggestionType(s)}${futur ? suiteSerie(s) : ""}
     ${s.brouillon && !s.serie ? `<label class="inter toutes-semaines"><span><b>Tous les ${lireDate(s.date).toLocaleDateString("fr-FR", { weekday: "long" })}s</b><small>La même séance chaque semaine</small></span><input type="checkbox" role="switch" data-s="repeter" ${s.repete ? "checked" : ""}></label>` : ""}
     ${!n || s.validee ? "" : s.brouillon ? `<div class="pied"><button class="grand" data-a="prevoir">Prévoir pour ${jourEntier(s.date)}</button></div>` : futur ? `<div class="pied"><button class="grand creux" data-a="avancer">La faire aujourd'hui</button></div>`
+      : s.date === aujourdhui() && !s.debut ? `<div class="pied"><button class="grand doux" data-a="valider">Déjà faite</button><button class="grand" data-a="commencer">C'est parti</button></div>`
       : `<div class="pied"><button class="grand" data-a="valider">Valider ma séance <span class="gain-bouton" id="gain">+${gainPrevu(s)}${banane()}</span></button></div>`}`;
+};
+/* À la salle, il lance sa séance, puis il la valide quand il a fini. S'il la note après coup, « Déjà faite » suffit. */
+const enCours = (s) => !s.validee && s.debut && s.date === aujourdhui();
+const heure = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+ACTIONS.commencer = async () => {
+  const s = seanceCourante();
+  s.debut = Date.now();
+  navigator.vibrate?.(20);
+  await garder("seances", s);
+  dessiner(); scrollTo(0, 0);
+  dire("Bonne séance. Valide-la quand tu as fini.", async () => { delete s.debut; await garder("seances", s); });
 };
 const tete = (titre, sous, droite = "") => `<header class="tete"><button class="rond" data-a="retour" aria-label="Retour">${icone("retour")}</button><div><h1>${net(titre)}</h1>${sous ? `<p>${sous}</p>` : ""}</div>${droite}</header>`;
 const poidsCourt = (kg) => kg < 1000 ? `${nombre(Math.round(kg))} kg` : `${nombre(Math.round(kg / 100) / 10)} t`;
@@ -214,23 +226,24 @@ async function validerSeance(s) {
   await garder("seances", s);
   dessiner();
   const { battus } = relireRecords(toutesSeances(), D.exos);
-  feter(s, battus.filter((r) => r.seance === s.id), bananesDe(s, battus), avant, parisGagnes(toutesSeances(), D.exos, aujourdhui()).has(s.id) ? BANANES_PARI : 0);
+  feter(s, battus.filter((r) => r.seance === s.id), bananesDe(s, battus), avant);
 }
-function feter(s, records, gain, avant, pari) {
-  const g = gradeDe(avant + gain + pari), monte = g.rang > gradeDe(avant).rang, n = lignesFaites(s).length;
+function feter(s, records, gain, avant) {
+  const g = gradeDe(avant + gain), monte = g.rang > gradeDe(avant).rang, n = lignesFaites(s).length;
   const pluie = calme.matches ? "" : Array.from({ length: 16 }, (_, i) => `<i style="left:${(i * 37 + 5) % 96}%;animation-delay:${(i * .13) % 1.1}s;--t:${(i * 83) % 360}deg">${banane()}</i>`).join("");
   const phrase = piocher(TEXTES.chimpanze[records.length ? "record" : "valide"]);
-  crier(records.length ? "gorille" : pari ? "grogne" : auHasard(["chimpanze", "chimpanze", "court"]));
-  ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>${vivant("chimp")}
+  crier(records.length ? "gorille" : auHasard(["chimpanze", "chimpanze", "court"]));
+  ouvrirFeuille(() => `<div class="fete"><div class="pluie" aria-hidden="true">${pluie}</div>
     <h2>${net(phrase)}</h2>
-    <p class="gain">+${gain + pari} ${banane()}</p>
-    <p class="explique">${pluriel(n, "exercice")}, ${n * BANANES_EXO} bananes${records.length ? `, et ${records.length * BANANES_RECORD} de plus pour ${records.length > 1 ? "tes records" : "ton record"}` : ""}.</p>
+    <section class="carte gagne"><div id="chimp-fete" class="chimp"><img src="images/chimp-allonge.webp" alt=""></div><p class="gain">+${gain} ${banane()}</p>
+    <p class="explique">${pluriel(n, "exercice")}, ${n * BANANES_EXO} bananes${records.length ? `, et ${records.length * BANANES_RECORD} de plus pour ${records.length > 1 ? "tes records" : "ton record"}` : ""}.</p></section>
     ${records.map((r) => `<p class="record">${icone("coupe")}<span><b>${net(exo(r.exo).nom)} : ${nombre(r.charge)} kg</b>Avant, c'était ${nombre(r.avant)} kg</span></p>`).join("")}
-    ${pari ? `<p class="record">${banane()}<span><b>Pari gagné contre le vieux</b>${pari} bananes de plus</span></p>` : ""}
     ${monte ? `<p class="record">${banane()}<span><b>Tu montes en grade</b>Te voilà « ${net(g.nom)} »</span></p>` : ""}
     <section class="carte bilan"><div><h2>Travaillé</h2><p>${topMuscles(repartition([s], D.exos).muscles, 3).map(([m]) => MUSCLES[m].nom).join("<br>") || "Cardio"}</p></div>${corpsHtml(repartition([s], D.exos).muscles)}</section>
     <div class="espace"></div>
     <button class="grand" data-a="finFete">Terminer</button></div>`, { pleine: true, titre: "Séance validée" });
+  /* Le chimpanzé mange une des bananes qu'il vient de gagner */
+  chimp.installer("banane");
 }
 ACTIONS.finFete = async () => { await fermerFeuille(); aller("accueil", true); };
 
@@ -239,7 +252,7 @@ ACTIONS.finFete = async () => { await fermerFeuille(); aller("accueil", true); }
 const exosDe = (s) => [...new Set(s.exos.map((l) => l.exo))];
 function suggestionType(s) {
   const t = D.types.get(s.type), ids = exosDe(s);
-  if (!t) return ids.length >= 2 ? `<button class="lien" data-a="garderType">${icone("etoile")} Enregistrer cette séance pour la refaire</button>` : "";
+  if (!t) return ids.length >= 2 ? `<button class="garder-seance" data-a="garderType">${icone("etoile")}<span><b>Enregistrer cette séance</b><small>Tu la retrouveras en touchant le +</small></span>${icone("suivant")}</button>` : "";
   return ids.length && t.exos.join() !== ids.join() ? `<button class="lien" data-a="majType">${icone("copier")} Garder ces changements dans « ${net(t.nom)} »</button>` : "";
 }
 ACTIONS.majType = async () => {

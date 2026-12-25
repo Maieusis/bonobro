@@ -90,41 +90,6 @@ function bananes(seances, exos) {
   return total;
 }
 
-/* Le pari de l'orang-outan : chaque semaine, il parie quelques bananes que tu n'y arriveras pas. Perdre ne coûte rien.
-   Tout se recalcule depuis les séances : rien à accepter, rien à enregistrer. Une semaine ne regarde que ce qui la précède. */
-const BANANES_PARI = 10;
-const PARI_MUSCLE = { pecs: ["aux pecs", "les pecs"], dos: ["au dos", "le dos"], epaules: ["aux épaules", "les épaules"], bras: ["aux bras", "les bras"], jambes: ["aux jambes", "les jambes"], abdos: ["aux abdos", "les abdos"] };
-function paris(seances, exos, jour) {
-  const faites = seances.filter((s) => s.validee && estFaite(s)).sort(parOrdre), r = [];
-  if (!faites.length) return r;
-  const { battus } = relireRecords(faites, exos), debut = lundiDe(faites[0].date);
-  for (let l = plusJours(debut, 7); l <= lundiDe(jour); l = plusJours(l, 7)) {
-    const fin = plusJours(l, 6), avant = faites.filter((s) => s.date < l), la = faites.filter((s) => s.date >= l && s.date <= fin);
-    const tour = ((joursEntre("2026-12-28", l) / 7) % 3 + 3) % 3, p = { lundi: l };
-    if (tour === 1) {
-      const vus = dernierTravail(avant, exos);
-      const g = GROUPES.filter((x) => PARI_MUSCLE[x.id] && vus[x.id]?.fois >= 2 && joursEntre(vus[x.id].date, l) >= 5).sort((a, b) => vus[a.id].date < vus[b.id].date ? -1 : 1)[0];
-      if (g) Object.assign(p, { type: "muscle", groupe: g.id, gagnante: la.find((s) => lignesFaites(s).some((x) => exos.get(x.exo)?.principaux.some((m) => MUSCLES[m]?.groupe === g.id))) });
-    } else if (tour === 2 && battus.some((b) => b.date < l && joursEntre(b.date, l) <= 42)) {
-      const b = battus.find((x) => x.date >= l && x.date <= fin);
-      Object.assign(p, { type: "record", gagnante: b && la.find((s) => s.id === b.seance) });
-    }
-    if (!p.type) {
-      const n = Math.min(4, joursEntre(debut, l) / 7), but = Math.min(5, Math.max(2, Math.ceil(avant.filter((s) => s.date >= plusJours(l, -7 * n)).length / n)));
-      Object.assign(p, { type: "seances", but, fait: la.length, gagnante: la[but - 1] });
-    }
-    r.push(p);
-  }
-  return r;
-}
-/* Les paris gagnés rapportent à la séance qui les a fait gagner */
-const parisGagnes = (seances, exos, jour) => new Map(paris(seances, exos, jour).filter((p) => p.gagnante).map((p) => [p.gagnante.id, p]));
-function motDuPari(p) {
-  const [au, le] = PARI_MUSCLE[p.groupe] || [], n = EN_LETTRES[p.but];
-  if (p.gagnante) return { titre: "Pari gagné", texte: `${{ seances: `${n?.[0].toUpperCase()}${n?.slice(1)} séances cette semaine`, muscle: `Tu as bossé ${le}`, record: "Tu as battu un record" }[p.type]}, voilà tes ${BANANES_PARI} bananes.` };
-  return { titre: "Je parie", texte: `${BANANES_PARI} bananes ` + { seances: `que tu fais pas ${n} séances cette semaine.${p.fait ? ` Tu en es à ${EN_LETTRES[p.fait]}.` : ""}`, muscle: `que tu touches pas ${au} cette semaine.`, record: "que tu bats aucun record cette semaine." }[p.type] };
-}
-
 function gradeDe(total) {
   let i = 0;
   while (GRADES[i + 1] && total >= GRADES[i + 1].seuil) i++;
@@ -225,6 +190,7 @@ function comptes(seances) {
   return n;
 }
 
+const enPhrase = (nom) => nom.charAt(0).toLowerCase() + nom.slice(1);
 /* Ce que l'orang-outan lit dans les données. Il constate ou encourage, jamais il ne reproche. */
 const EN_LETTRES = ["zéro", "une", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix"];
 function lectures(seances, exos, jour) {
@@ -235,25 +201,25 @@ function lectures(seances, exos, jour) {
   const montee = suivis.map((x) => ({ ...x, gain: Math.round((x.pts.at(-1).y - x.pts[0].y) * 100) / 100, part: (x.pts.at(-1).y - x.pts[0].y) / x.pts[0].y })).filter((x) => x.gain > 0).sort((a, b) => b.gain - a.gain || b.part - a.part)[0];
   if (montee) {
     const j = joursEntre(montee.pts[0].date, montee.pts.at(-1).date), n = Math.round(j / 7);
-    r.push({ id: "montee", titre: `+${nombre(montee.gain)} kg`, texte: `${montee.nom}, en ${n >= 2 ? `${EN_LETTRES[n] || n} semaines` : `${j} jours`}.`, ligne: montee.pts.map((p) => p.y), vers: "exo-" + montee.id });
+    r.push({ id: "montee", titre: `+${nombre(montee.gain)} kg`, texte: `C'est ce que t'as gagné en ${enPhrase(montee.nom)} depuis ${n >= 2 ? `${EN_LETTRES[n] || n} semaines` : `${j} jours`}.`, ligne: montee.pts.map((p) => p.y), vers: "exo-" + montee.id });
   }
   const record = relireRecords(faites, exos).battus.filter((b) => joursEntre(b.date, jour) <= 7 && b.exo !== montee?.id).at(-1);
-  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record sur cet exercice : ${exos.get(record.exo)?.nom || "exercice"}.`, vers: "exo-" + record.exo });
+  if (record) r.push({ id: "record", titre: `${nombre(record.charge)} kg`, texte: `C'est ton nouveau record en ${enPhrase(exos.get(record.exo)?.nom || "exercice")}.`, vers: "exo-" + record.exo });
   const palier = suivis.map((x) => ({ ...x, ...palierDe(x.id, faites, exos, jour) })).find((x) => x.y && joursEntre(x.pts.at(-1).date, jour) <= 14);
-  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `${palier.nom} : tu as tenu ${nombre(palier.y)} kg trois séances de suite.`, vers: "exo-" + palier.id });
+  if (palier) r.push({ id: "palier", titre: `Prêt pour ${nombre(palier.vers)} kg ?`, texte: `Ça fait trois fois que tu passes ${nombre(palier.y)} kg en ${enPhrase(palier.nom)}, tu peux monter.`, vers: "exo-" + palier.id });
   const travail = dernierTravail(faites, exos);
   const repose = GROUPES.filter((g) => travail[g.id]?.fois >= 2 && g.id !== "cardio").map((g) => ({ g, j: joursEntre(travail[g.id].date, jour) })).filter((x) => x.j >= 6 && x.j <= 60).sort((a, b) => b.j - a.j)[0];
   if (repose) {
     const prevue = seances.filter((s) => s.date >= jour && !estFaite(s) && groupesSeance(s, exos)[0]?.id === repose.g.id).sort(parOrdre)[0];
-    r.push({ id: "repos", titre: `${repose.g.nom} : ${repose.j} jours`, texte: prevue ? `sans les travailler, ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe bien.` : "sans les travailler, tu peux y retourner quand tu veux." });
+    r.push({ id: "repos", titre: repose.g.nom, texte: prevue ? `T'y as pas touché depuis ${repose.j} jours, donc ta séance ${prevue.date === jour ? "d'aujourd'hui" : `de ${lireDate(prevue.date).toLocaleDateString("fr-FR", { weekday: "long" })}`} tombe bien.` : `T'y as pas touché depuis ${repose.j} jours, pense à y retourner.` });
   }
   const suite = semainesDaffilee(faites, jour);
-  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "d'affilée avec au moins une séance, continue comme ça." });
+  if (suite >= 2) r.push({ id: "suite", titre: `${suite} semaines`, texte: "que tu viens sans en rater une seule, lâche rien." });
   const jours = [0, 0, 0, 0, 0, 0, 0];
   for (const s of faites) jours[(lireDate(s.date).getDay() + 6) % 7]++;
   const m = Math.max(...jours);
   if (faites.length >= 6 && jours.filter((x) => x === m).length === 1 && m / faites.length >= .3)
-    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour préféré, avec ${m} séances sur ${faites.length}.`, barres: jours });
+    r.push({ id: "jour", titre: `Le ${["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"][jours.indexOf(m)]}`, texte: `C'est ton jour, t'as fait ${m} séances sur ${faites.length} ce jour-là.`, barres: jours });
   if (!r.length) r.push({ id: "debut", titre: "Bon début", texte: "Encore une séance ou deux et j'aurai des choses à te dire." });
   return r;
 }

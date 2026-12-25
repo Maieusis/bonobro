@@ -5,6 +5,7 @@ const simple = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLower
 const pluriel = (n, mot) => `${nombre(n)} ${mot}${n >= 2 ? "s" : ""}`;
 const auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)] || "";
 const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const minuscule = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 const premier = (t) => t.replace(/(^|\s)1(?=\s)/, "$11er");
 const dateLongue = (cle) => premier(majuscule(lireDate(cle).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })));
 const dateCourte = (cle) => premier(lireDate(cle).toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(cle.slice(0, 4) !== aujourdhui().slice(0, 4) && { year: "numeric" }) }));
@@ -79,7 +80,7 @@ addEventListener("popstate", (e) => {
     if (f.avant?.isConnected) f.avant.focus({ preventScroll: true });
   }
   document.body.classList.toggle("bloque", feuilles.length > 0);
-  chimp.reprendre();
+  chimp.installer();
 });
 addEventListener("hashchange", () => { if (!feuilles.length) { menage(); dessiner(); } });
 ACTIONS.fermerFeuille = () => fermerFeuille();
