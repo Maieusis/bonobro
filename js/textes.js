@@ -178,11 +178,11 @@ const TEXTES = {
     "À soixante ans on se déguise plus. Bon, montre quand même.",
     "Si c'est pour te foutre de moi, prends au moins la couronne.",
     "L'autre dit que je ressemble à un paillasson, alors trouve-moi un truc classe.",
-    "Tu me piques mes bananes toutes les semaines, tu peux bien me payer des fringues.",
+    "Je te conseille tous les jours gratos, tu peux bien me payer des fringues.",
   ],
 
   /* Le cadeau du premier lancement. Le mot s'affiche quand le paquet s'ouvre. */
-  cadeau: { titre: "Joyeux Noël !", mot: "Cette appli, y en a une seule au monde, et elle est pour toi." },
+  cadeau: { titre: "Joyeux Noël !", mot: "C'est ton appli pour la salle. On l'a faite avec les pieds, mais elle marche super bien." },
 
   /* Le message prêt à envoyer quand il s'offre le coffret de bananes */
   coffret: "J'ai débloqué le coffret de bananes sur BonoBro, j'attends ma livraison !",
