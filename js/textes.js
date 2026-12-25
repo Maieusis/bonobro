@@ -237,7 +237,6 @@ const TEXTES = {
   /* Une anecdote par jour, en bas de l'accueil. Toutes vérifiées, merci de ne pas en inventer. */
   anecdotes: [
     "Dans les années 50, un chimpanzé nommé Congo peignait des tableaux. Picasso en aurait eu un chez lui.",
-    "Congo, un chimpanzé peintre, piquait une crise si on lui prenait sa feuille avant qu'il ait fini son dessin.",
     "En 2005, un collectionneur a payé plus de 25 000 dollars pour trois tableaux peints par un chimpanzé.",
     "Un gorille se frappe la poitrine pour montrer sa taille. Plus il est gros, plus le son est grave.",
     "Dans Dragon Ball, Son Goku est inspiré de Sun Wukong, le Roi Singe des légendes chinoises.",
