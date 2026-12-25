@@ -60,11 +60,11 @@ test("kilos soulevés : seulement ce qui est fait et noté", () => {
 });
 test("les questions de l'orang-outan tiennent dans sa carte", () => {
   const { questions } = new Function(lis("textes.js") + ";return TEXTES")();
-  ok.ok(questions.length >= 60);
-  ok.equal(new Set(questions.map((q) => q[1])).size, questions.length);
+  ok.equal(questions.length, 30);
+  for (const i of [1, 5]) ok.equal(new Set(questions.map((q) => q[i])).size, 30);
   for (const q of questions) {
-    ok.equal(q.length, 4, q[1]); ok.ok(q.every((x) => x && !/[—–]/.test(x)), q[1]);
-    ok.ok(q[1].length <= 75 && q[1].endsWith("?") && q[2].length <= 300, q[1]);
+    ok.equal(q.length, 7, q[1]); ok.ok(q.every((x) => x && !/[—–]/.test(x)), q[1]);
+    ok.ok(q[1].length <= 68 && q[1].endsWith("?") && q[4].endsWith("?") && q[2].length + q[3].length <= 640, q[1]);
   }
 });
 test("nom court pour les petites cases", () => {
@@ -103,15 +103,15 @@ test("machine prise : le même muscle, ses exercices habituels d'abord, jamais u
 });
 
 test("la matrice compare à son poids, à son sexe et à son âge, sans jamais demander la taille", () => {
-  for (const a of Object.values(A.AXES)) for (const id of Object.keys({ ...a.libre, ...a.machine })) ok.ok(exos.has(id), id);
-  const j = "2026-12-20", force = (seances, p) => A.pointsForts(seances, { age: null, ...p }, j), h = { sexe: "h", poids: 78 };
-  const un = [s("2026-12-10", [l("developpe-couche", { charge: 96, series: 1, reps: 1 })])];
-  ok.ok(Math.abs(force(un, h).pecs.z) < .01); ok.equal(force(un, h).pecs.exos[0].eux, 96);
-  ok.ok(force(un, { ...h, poids: 100 }).pecs.z < 0); ok.ok(force(un, { sexe: "f", poids: 66 }).pecs.z > 1); ok.ok(force(un, { ...h, age: 60 }).pecs.z > .5);
+  for (const a of Object.values(A.AXES)) for (const id of Object.keys(a.exos)) ok.ok(exos.has(id), id);
+  const j = "2026-12-20", force = (seances, p) => A.pointsForts(seances, { age: null, ...p }, j), h = { sexe: "h", poids: 80 };
+  const un = [s("2026-12-10", [l("developpe-couche", { charge: 98, series: 1, reps: 1 })])];
+  ok.ok(Math.abs(force(un, h).pecs.z) < .01); ok.equal(force(un, h).pecs.exos[0].eux, 98);
+  ok.ok(force(un, { ...h, poids: 100 }).pecs.z < 0); ok.ok(force(un, { sexe: "f", poids: 63 }).pecs.z > 1); ok.ok(force(un, { ...h, age: 60 }).pecs.z > .5);
   ok.deepEqual(Object.keys(force(un, h)), ["pecs"]); ok.deepEqual(force([s("2026-06-01", [l("squat", { charge: 100, series: 3, reps: 8 })])], h), {});
   const trois = [s("2026-12-10", [l("developpe-couche", { charge: 100, series: 3, reps: 8 }), l("squat", { charge: 60, series: 3, reps: 8 }), l("tractions", { series: 3, reps: 8 })])];
   ok.deepEqual(A.fortEtFaible(force(trois, h)), { fort: "pecs", faible: "cuisses" }); ok.equal(A.fortEtFaible(force(un, h)), null);
-  const x = force(trois, h).dos.exos[0]; ok.deepEqual([x.toi, x.eux, x.unite], [8, 12, "rép."]);
-  const dix = force([s("2026-12-10", [l("developpe-couche", { charge: 60, series: 3, reps: 10 })])], h).pecs.exos[0]; ok.deepEqual([dix.toi, dix.eux, dix.reps], [60, 72, 10]);
+  const x = force(trois, h).dos.exos[0]; ok.deepEqual([x.toi, x.eux, x.unite], [8, 11, "rép."]);
+  const dix = force([s("2026-12-10", [l("developpe-couche", { charge: 60, series: 3, reps: 10 })])], h).pecs.exos[0]; ok.deepEqual([dix.toi, dix.eux, dix.reps], [60, 74, 10]);
   ok.equal(A.lireProfil({ sexe: "h" }), null); ok.equal(A.lireProfil({ sexe: "h", poids: 5 }), null); ok.equal(A.lireProfil(null), null); ok.equal(A.lireProfil({ sexe: "f", poids: 60 }).age, null);
 });

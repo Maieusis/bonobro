@@ -1,4 +1,4 @@
-/* Les stats : son corps d'abord, avec les muscles qui chauffent, puis ses bananes, ses chiffres et ses progrès. */
+/* Les stats : son corps d'abord, avec les muscles qui chauffent, puis ses progrès, sa matrice, ses chiffres et ses bananes. */
 let periode = "mois", muscleVu = null, barreVue = null, pointVu = null, tousMuscles = false;
 const PERIODES = { semaine: "Semaine", mois: "Mois", 3: "3 mois", 6: "6 mois", 12: "1 an", tout: "Tout" };
 const JOURS_PERIODE = { semaine: 7, mois: 30, 3: 91, 6: 182, 12: 365 };
@@ -17,8 +17,9 @@ ECRANS.stats = () => {
   if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
   return `${bascule(PERIODES, periode, "periode", "Période")}${periode === "semaine" ? `<div class="deux-semaines">${bascule(SEMAINES, depuisLundi() ? "lundi" : "glissante", "semaineStats", "Quelle semaine")}</div>` : ""}
     <section class="carte carte-corps">${corpsHtml(repartition(dans, D.exos).muscles, { grand: true, choisi: muscleVu })}<p class="combien">${phrasePeriode(dans.length)}</p><div class="echelle" aria-hidden="true"><span>Au repos</span><i></i><span>Très travaillé</span></div><div id="detail-corps">${detailCorps(dans)}</div></section>
+    ${sectionProgres(dans)}
     <section class="carte" id="toile">${sectionToile()}</section>
-    ${dans.length ? `<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>${tuiles(dans, faites, battus)}${sectionProgres(dans)}` : `<p class="vide-texte">${depuisLundi() ? "Pas encore de séance depuis lundi." : "Pas de séance sur cette période."}</p>`}
+    ${dans.length ? `${tuiles(dans, faites, battus)}<section class="carte" id="bananes-stats">${sectionBananes(dans, battus)}</section>` : `<p class="vide-texte">${depuisLundi() ? "Pas encore de séance depuis lundi." : "Pas de séance sur cette période."}</p>`}
     ${sectionRecords(meilleurs)}`;
 };
 const phrasePeriode = (n) => `<b>${pluriel(n, "séance")}</b> ${depuisLundi() ? "depuis lundi" : JOURS_PERIODE[periode] ? `sur les ${{ semaine: "7 derniers jours", mois: "30 derniers jours", 3: "3 derniers mois", 6: "6 derniers mois", 12: "12 derniers mois" }[periode]}` : "depuis le début"}`;
@@ -74,12 +75,13 @@ function sectionToile() {
   if (!p) return `<h2>Matrice statistique</h2>${toileHtml({})}<p class="explique">Dis-moi combien tu pèses et je te montre où t'es fort par rapport aux gens qui s'entraînent, et où t'as le plus à gagner.</p><button class="grand" data-a="profil">Voir ma matrice</button>`;
   const points = pointsForts(toutesSeances(), p, aujourdhui()), f = fortEtFaible(points), a = axeVu && points[axeVu];
   const texte = axeVu ? a ? `<b>${AXES[axeVu].nom}</b><ul class="contre">${a.exos.map(contreHtml).join("")}</ul>`
-      : `<b>${AXES[axeVu].nom}</b> Rien à comparer pour l'instant. Note tes poids sur un exercice comme « ${exo(Object.keys(AXES[axeVu].libre)[0]).nom} » et cette partie se remplira.`
+      : `<b>${AXES[axeVu].nom}</b> Rien à comparer pour l'instant. Note tes poids sur un exercice comme « ${exo(Object.keys(AXES[axeVu].exos)[0]).nom} » et cette partie se remplira.`
     : !f ? `<b>Ta matrice se remplit</b> Il me faut les poids d'au moins trois parties du corps pour la dessiner.`
     : f.equilibre ? `<b>T'es équilibré</b> Aucune partie de ton corps n'est à la traîne, continue comme ça.`
     : `<b>Ton point fort, c'est ${AXES[f.fort].les}</b> ${enChiffres(points[f.fort])}<b class="ensuite">Là où t'as le plus à gagner, c'est ${AXES[f.faible].les}</b> ${enChiffres(points[f.faible], true)}`;
   return `<h2>Matrice statistique<button class="rond" data-a="profil" aria-label="Modifier mon poids">${icone("crayon")}</button></h2>${toileHtml(points)}<p class="milieu-dit"><i></i>La moyenne des ${p.sexe === "f" ? "femmes" : "hommes"} de ${nombre(p.poids)} kg${p.age ? ` et de ${p.age} ans` : ""} qui font de la muscu</p><div class="lecture-barre" aria-live="polite">${texte}</div>
-    ${Object.keys(points).length && !axeVu ? `<p class="explique bas">Touche une partie du corps pour voir tous tes chiffres.</p>` : ""}`;
+    ${Object.keys(points).length && !axeVu ? `<p class="explique bas">Touche une partie du corps pour voir tous tes chiffres.</p>` : ""}
+    <details class="sources"><summary>D'où viennent ces moyennes ?</summary><p>De trois grandes bases de séances notées par des gens qui s'entraînent : Strength Level, Gravitus et Symmetric Strength. Je garde seulement les mouvements présents dans au moins deux de ces bases, avec des chiffres proches. Les bras, les haltères et les machines n'y sont pas, parce que je n'ai pas trouvé de données assez fiables.</p></details>`;
 }
 /* Ses chiffres et ceux de la moyenne, en une phrase ou en deux barres */
 const chiffreDe = (v, unite, long) => `${nombre(v)}\u00a0${long && unite !== "kg" ? "répétitions" : unite}`;
@@ -144,7 +146,7 @@ function sectionProgres(dans) {
   for (const s of dans) for (const id of new Set(lignesFaites(s).map((l) => l.exo))) n[id] = (n[id] || 0) + 1;
   const l = Object.keys(n).map((id) => ({ e: exo(id), pts: courbeDe(id, dans, D.exos) })).filter((x) => x.pts.length > 1).sort((a, b) => n[b.e.id] - n[a.e.id]).slice(0, 12);
   if (!l.length) return "";
-  return `<h2 class="sous-titre">Tes progrès</h2><div class="carrousel">${l.map(({ e, pts }) => { const d = Math.round((pts.at(-1).y - pts[0].y) * 100) / 100, u = SUIVI[e.mesure][1].replace("répétitions", "rép."); return `<button data-a="aller" data-v="exo-${net(e.id)}"><span>${net(e.nom)}</span><p><b>${nombre(pts.at(-1).y)}</b> ${u}${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</p>${aire(pts.map((p) => p.y))}</button>`; }).join("")}</div>`;
+  return `<h2 class="sous-titre">Tes progrès</h2><p class="explique sous-explique">Touche un exercice pour voir toute sa courbe.</p><div class="carrousel">${l.map(({ e, pts }) => { const d = Math.round((pts.at(-1).y - pts[0].y) * 100) / 100, u = SUIVI[e.mesure][1].replace("répétitions", "rép."); return `<button data-a="aller" data-v="exo-${net(e.id)}"><i class="ouvrir">${icone("plus")}</i><span>${net(e.nom)}</span><p><b>${nombre(pts.at(-1).y)}</b> ${u}${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</p>${aire(pts.map((p) => p.y))}</button>`; }).join("")}</div>`;
 }
 function aire(v) {
   const L = 168, H = 62, a = Math.min(...v), b = Math.max(...v), p = v.map((y, i) => `${(i * (L - 10) / (v.length - 1)).toFixed(1)},${(H - 14 - (y - a) / (b - a || 1) * (H - 24)).toFixed(1)}`);

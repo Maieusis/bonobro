@@ -30,21 +30,21 @@ const calme = { get matches() { return !reglage("animations", true); } };
    plus il a travaillé, plus on la voit. muscles : { biceps: 3, ... } */
 const topMuscles = (muscles, n = 99) => Object.entries(muscles).filter(([m]) => ORDRE_CORPS.includes(m)).sort((a, b) => b[1] - a[1]).slice(0, n);
 /* La courbe creuse l'écart : seuls les muscles vraiment sollicités virent à l'orange franc, sinon tout devient marron */
-function chaleurs(muscles, choisi) {
-  const max = Math.max(...topMuscles(muscles).map(([, v]) => v), 0), r = {};
-  for (const m of ORDRE_CORPS) { const v = muscles[m] || 0, c = v ? .07 + .93 * (v / max) ** 1.35 : 0; r[m] = choisi ? (m === choisi ? Math.max(c, .55) : c * .22) : c; }
+function chaleurs(muscles, choisi, maxi) {
+  const max = maxi || Math.max(...topMuscles(muscles).map(([, v]) => v), 0), r = {};
+  for (const m of ORDRE_CORPS) { const v = muscles[m] || 0, c = v ? .07 + .93 * Math.min(1, v / max) ** 1.35 : 0; r[m] = choisi ? (m === choisi ? Math.max(c, .55) : c * .22) : c; }
   return r;
 }
 const vueCorps = (c, v, { tout = false, cadre = "" } = {}) => {
   const pieces = Object.entries(CORPS[v].pieces).filter(([m]) => tout || c[m]);
   return `<span class="vue-corps" data-vue="${v}" style="aspect-ratio:${CORPS[v].ratio};${cadre}"><img src="images/corps/${v}-corps.webp" alt="">${pieces.map(([m, [x, y, l, h]]) => `<img src="images/corps/${v}-${m}.webp" alt="" data-m="${m}" style="left:${x}%;top:${y}%;width:${l}%;height:${h}%;opacity:${c[m].toFixed(2)}">`).join("")}</span>`;
 };
-function corpsHtml(muscles, { grand = false, choisi = null, vues = ["face", "dos"] } = {}) {
-  const c = chaleurs(muscles, choisi), dits = topMuscles(muscles, 3).map(([m]) => MUSCLES[m].nom.toLowerCase());
-  return `<span class="corps-singe ${grand ? "grand-corps" : ""}" ${grand ? "" : `role="img" aria-label="${dits.length ? `Muscles travaillés : ${dits.join(", ")}` : "Corps au repos"}"`}>${vues.map((v) => vueCorps(c, v, { tout: grand })).join("")}</span>`;
+function corpsHtml(muscles, { grand = false, complet = grand, max = 0, choisi = null, vues = ["face", "dos"] } = {}) {
+  const c = chaleurs(muscles, choisi, max), dits = topMuscles(muscles, 3).map(([m]) => MUSCLES[m].nom.toLowerCase());
+  return `<span class="corps-singe ${grand ? "grand-corps" : ""}" ${grand ? "" : `role="img" aria-label="${dits.length ? `Muscles travaillés : ${dits.join(", ")}` : "Corps au repos"}"`}>${vues.map((v) => vueCorps(c, v, { tout: complet })).join("")}</span>`;
 }
 /* Change les couleurs sans redessiner, pour que ça glisse d'un état à l'autre */
-const chauffer = (el, muscles, choisi) => { const c = chaleurs(muscles, choisi); for (const i of el.querySelectorAll("[data-m]")) i.style.opacity = c[i.dataset.m].toFixed(2); };
+const chauffer = (el, muscles, choisi, max) => { const c = chaleurs(muscles, choisi, max); for (const i of el.querySelectorAll("[data-m]")) i.style.opacity = c[i.dataset.m].toFixed(2); };
 /* Quel muscle est sous le doigt ? On cherche aussi un peu autour, un doigt n'est pas une aiguille. */
 function muscleTouche(vue, x, y) {
   const { carte, large } = CORPS[vue.dataset.vue], r = vue.getBoundingClientRect(), cx = (x - r.left) / r.width * large, cy = (y - r.top) / r.height * carte.length;

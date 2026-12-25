@@ -47,50 +47,57 @@ const boutonsPour = (g) => { const m = seancePour(g); return m ? `<button class=
 function conseil() {
   const j = aujourdhui(), hier = seancesDe(plusJours(j, -1)).find((s) => !s.validee && s.id !== reglage("pasFaite", "")), l = seancesDe(j), s = l.find((x) => !x.validee);
   if (partieVue) return conseilPartie(partieVue);
-  if (s?.debut) return { partie: groupePrincipal(exosDe(s)), titre: `${nomSeance(s, D.exos)}, c'est en cours`, texte: "Valide ta séance quand t'as fini, tes bananes t'attendent.", bouton: `<button class="grand" data-a="aller" data-v="seance-${s.id}">Reprendre ma séance</button>` };
+  if (s?.debut) return { partie: groupePrincipal(exosDe(s)), titre: `${nomSeance(s, D.exos)}, c'est en cours`, texte: "Valide-la à la fin, tes bananes t'attendent.", bouton: `<button class="grand" data-a="aller" data-v="seance-${s.id}">Reprendre ma séance</button>` };
   if (hier) return { partie: groupePrincipal(exosDe(hier)), titre: `T'as fait « ${nomSeance(hier, D.exos)} » hier ?`, texte: `Si oui je te donne tes ${gainPrevu(hier)} bananes.`, bouton: `<button class="grand" data-a="validerOubliee" data-v="${hier.id}">Oui, +${gainPrevu(hier)} ${banane()}</button><button class="grand doux" data-a="pasFaite" data-v="${hier.id}">Non</button>` };
-  if (s) return { partie: groupePrincipal(exosDe(s)), titre: `${nomSeance(s, D.exos)} aujourd'hui`, texte: aTenter(exosDe(s)), bouton: `<button class="grand" data-a="aller" data-v="seance-${s.id}">Voir ma séance</button>` };
+  if (s) return { partie: groupePrincipal(exosDe(s)), titre: `${nomSeance(s, D.exos)} aujourd'hui`, texte: aTenter(exosDe(s)) || nomsDe(exosDe(s)), bouton: `<button class="grand" data-a="aller" data-v="seance-${s.id}">Voir ma séance</button>` };
   const fini = l.at(-1), a = aFaire();
-  if (fini) return { titre: "C'est bon pour aujourd'hui", texte: bravo(fini) + (a ? ` La prochaine fois, fais ${PARTIES[a.g]}.` : ""), bouton: `<button class="grand doux" data-a="aller" data-v="seance-${fini.id}">Revoir ma séance</button>` };
-  if (a) return { partie: a.g, titre: `Fais ${PARTIES[a.g]} aujourd'hui`, texte: aTenter(seancePour(a.g)?.exos || []), bouton: boutonsPour(a.g) };
-  if (!toutesSeances().some(estFaite)) return { titre: "On commence ?", texte: "Note ta première séance, et après je te dirai quoi travailler.", bouton: `<button class="grand" data-a="preparer">Ma première séance</button>` };
-  return { titre: "Repose-toi aujourd'hui", texte: "T'as déjà tout travaillé ces deux derniers jours, tes muscles poussent quand tu dors.", bouton: `<button class="grand doux" data-a="preparer">J'y vais quand même</button>` };
+  if (fini) return { titre: "C'est bon pour aujourd'hui", texte: bravo(fini), bouton: `<button class="grand doux" data-a="aller" data-v="seance-${fini.id}">Revoir ma séance</button>` };
+  if (a) return { partie: a.g, titre: `Fais ${PARTIES[a.g]} aujourd'hui`, texte: aTenter(seancePour(a.g)?.exos || []) || nomsDe(seancePour(a.g)?.exos || []), bouton: boutonsPour(a.g) };
+  if (!toutesSeances().some(estFaite)) return { titre: "On commence ?", texte: "Après ta première séance, je te dirai quoi faire.", bouton: `<button class="grand" data-a="preparer">Ma première séance</button>` };
+  return { titre: "Repose-toi aujourd'hui", texte: "T'as tout travaillé ces deux derniers jours.", bouton: `<button class="grand doux" data-a="preparer">J'y vais quand même</button>` };
 }
 function conseilPartie(g) {
   const fois = toutesSeances().filter((s) => estFaite(s) && lignesFaites(s).some((x) => exo(x.exo).principaux.some((m) => MUSCLES[m]?.groupe === g))).sort(parOrdre).at(-1), titre = majuscule(PARTIES[g]);
-  if (!fois) return { partie: g, titre, texte: "T'as encore rien fait pour ça ici, c'est l'occasion d'essayer.", bouton: boutonsPour(g) };
-  const x = lignesFaites(fois).filter((y) => exo(y.exo).principaux.some((m) => MUSCLES[m]?.groupe === g)).sort((a, b) => (b.charge || 0) - (a.charge || 0))[0], n = joursEntre(fois.date, aujourdhui());
-  return { partie: g, titre, texte: `La dernière fois c'était ${quandCourt(fois.date)}${x.charge ? `, avec ${nombre(x.charge)} kg en ${enPhrase(exo(x.exo).nom)}` : ""}.${n < 2 ? " Laisse un jour de repos avant d'y retourner." : ""}`, bouton: boutonsPour(g) };
+  if (!fois) return { partie: g, titre, texte: "T'as encore rien noté pour cette partie.", bouton: boutonsPour(g) };
+  const x = lignesFaites(fois).filter((y) => exo(y.exo).principaux.some((m) => MUSCLES[m]?.groupe === g)).sort((a, b) => (b.charge || 0) - (a.charge || 0))[0];
+  return { partie: g, titre, texte: `Dernière fois ${quandCourt(fois.date)}${x.charge ? `, ${nombre(x.charge)} kg en ${enPhrase(exo(x.exo).nom)}` : ""}.`, bouton: boutonsPour(g) };
 }
 ACTIONS.partie = (b) => { const g = b.dataset.v; partieVue = partieVue === g ? null : g; jourVu = aujourdhui(); majSemaine(); $(`[data-a=partie][data-v=${g}]`).focus({ preventScroll: true }); };
 /* Une phrase qui ne change pas dans la journée */
 const piocherDuJour = (l) => l[Math.abs(joursEntre("2026-12-26", aujourdhui())) % l.length];
 function bravo(s) {
   const { battus } = relireRecords(toutesSeances(), D.exos), r = battus.find((x) => x.seance === s.id), kg = kilosDe(s);
-  return r ? `T'as battu ton record en ${minuscule(exo(r.exo).nom)} avec ${nombre(r.charge)} kg, là je dis respect.` : kg ? `T'as soulevé ${poidsCourt(kg)} aujourd'hui, maintenant va manger.` : "T'as bien bossé, maintenant va manger.";
+  return r ? `${nombre(r.charge)} kg en ${minuscule(exo(r.exo).nom)}, c'est ton record.` : kg ? `T'as soulevé ${poidsCourt(kg)}, maintenant va manger.` : "T'as bien bossé, maintenant va manger.";
 }
-const conseilHtml = () => { const c = conseil(); return `<div class="a-faire"><b>${net(c.titre)}</b>${c.texte ? `<p>${net(c.texte)}</p>` : ""}<div class="suite-conseil">${c.bouton}</div></div>`; };
-/* L'orang-outan pose une question de philosophie, la même toute la journée. On la touche pour lire sa réflexion. */
+const conseilHtml = (c) => `<div class="a-faire"><b>${net(c.titre)}</b><p>${net(c.texte)}</p><div class="suite-conseil">${c.bouton}</div></div>`;
+const nomsDe = (ids) => ids.map((id, i) => (i ? enPhrase : (n) => n)(exo(id).nom)).join(", ");
+/* Une phrase où « peut-on » et « qu'est-ce » ne se coupent pas en bout de ligne */
+const sansCoupure = (t) => net(t).replace(/\S+-\S+/g, `<span class="ensemble">$&</span>`);
+/* L'orang-outan pose une question de philosophie, la même toute la journée. On la touche pour lire ce qu'en dit un philosophe. */
 function questionHtml() {
-  const [sujet, question] = piocherDuJour(TEXTES.questions);
-  return `<button class="carte loge ${question.length > 52 ? "longue" : ""}" id="sage" data-a="reflechir">${vivant("orang")}<small>${net(sujet)}</small><b>${net(question)}</b><span>Y réfléchir${icone("suivant")}</span></button>`;
+  const [theme, question] = piocherDuJour(TEXTES.questions);
+  return `<button class="carte loge ${question.length > 52 ? "longue" : ""}" id="sage" data-a="reflechir">${vivant("orang")}<small>Philosophie : ${net(minuscule(theme))}</small><b>${sansCoupure(question)}</b><span>Lire la réflexion${icone("suivant")}</span></button>`;
 }
 ACTIONS.reflechir = () => {
-  const [sujet, question, reflexion, penseur] = piocherDuJour(TEXTES.questions);
-  ouvrirFeuille(() => `${enteteFeuille(net(sujet))}<div class="loge question-ouverte">${vivant("orang")}<h3>${net(question)}</h3></div><p class="reflexion">${net(reflexion)}</p><p class="penseur">Pour aller plus loin : <b>${net(penseur)}</b></p><div class="savais-tu"><b>Le savais-tu ?</b><p>${net(anecdote())}</p></div><button class="grand" data-a="fermerFeuille">J'y penserai</button>`, { titre: "La question du jour" });
+  const [theme, question, idee, suite, ouverte, auteur, oeuvre] = piocherDuJour(TEXTES.questions);
+  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${net(idee)}</p><p>${net(suite)}</p><p class="ouverte">${sansCoupure(ouverte)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
 };
 ACTIONS.pasFaite = (b) => { regler1("pasFaite", b.dataset.v); majSemaine(); };
 ACTIONS.refaireAujourdhui = (b) => ouvrirSeance(modeles()[b.dataset.v], aujourdhui());
-function detailJour(d) {
-  const l = seancesDe(d), j = aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos);
-  if (!l.length) return `<button class="detail-jour" data-a="preparer" data-v="${d}"><span><b>${quand(d)}</b><i>${d < j ? "Tu t'es entraîné ? Ajoute ta séance." : toutesSeances().length ? "Touche ici pour ajouter une séance." : "Touche ici pour ta première séance."}</i></span>${icone("plus")}</button>`;
-  return l.map((s) => {
-    const e = etatSeance(s), records = battus.filter((r) => r.seance === s.id), gain = bananesDe(s, battus);
-    const texte = records.length ? `Record : ${exo(records[0].exo).nom}, ${nombre(records[0].charge)} kg` : (e === "fait" ? lignesFaites(s) : s.exos).map((x) => exo(x.exo).nom).join(", ");
-    return `<button class="detail-jour" data-a="aller" data-v="seance-${s.id}"><span><b>${quand(d)}, ${net(nomSeance(s, D.exos))}</b><i>${e === "rate" ? "Pas faite, tu peux la déplacer." : net(texte)}</i></span>${gain ? `<em>+${gain}${banane()}</em>` : icone("suivant")}</button>`;
-  }).join("");
+/* Un autre jour est choisi : ce qu'il y a eu ou ce qui est prévu, dans la même forme que le conseil pour que rien ne bouge */
+function resumeJour(d) {
+  const n = joursEntre(d, aujourdhui()), quand = n < -1 && n > -7 ? lireDate(d).toLocaleDateString("fr-FR", { weekday: "long" }) : quandCourt(d), l = seancesDe(d), passe = d < aujourdhui(), { battus } = relireRecords(toutesSeances(), D.exos), retour = `<button class="grand doux" data-a="revenir">Aujourd'hui</button>`;
+  if (!l.length) return { titre: passe ? `Rien ${quand}` : `Rien de prévu ${quand}`, texte: passe ? "Si t'as oublié de noter ta séance, ajoute-la." : "Tu peux déjà préparer ta séance.", bouton: `<button class="grand" data-a="preparer" data-v="${d}">Ajouter une séance</button>${retour}` };
+  const s = l[0], gain = bananesDe(s, battus), record = battus.find((r) => r.seance === s.id), fait = etatSeance(s) === "fait";
+  return { titre: `${nomSeance(s, D.exos)}, ${quand}`, texte: record ? `Record en ${enPhrase(exo(record.exo).nom)}, ${nombre(record.charge)} kg` : etatSeance(s) === "rate" ? "Pas faite, tu peux la déplacer." : nomsDe(fait ? lignesFaites(s).map((x) => x.exo) : exosDe(s)),
+    bouton: `${l.slice(0, 2).map((x) => `<button class="grand" data-a="aller" data-v="seance-${x.id}"><span>${l.length > 1 ? net(nomSeance(x, D.exos)) : "Voir la séance"}</span>${gain && l.length < 2 ? ` +${gain}${banane()}` : ""}</button>`).join("")}${retour}` };
 }
-const majSemaine = () => { $("#semaine-dedans").innerHTML = semaineHtml(); ajuster(); };
+/* Le gorille reste en place et change seulement de couleur, le reste est redessiné autour */
+const majSemaine = () => {
+  const corps = $("#muscles7 .corps-singe");
+  $("#semaine-dedans").innerHTML = semaineHtml(); ajuster();
+  if (corps) { $("#muscles7 .corps-singe").replaceWith(corps); corps.getBoundingClientRect(); chauffer(corps, chaleurJour(jourVu), null, CHAUD); }
+};
 /* L'accueil ne défile jamais : le gorille prend toute la hauteur qui reste, et on resserre le reste s'il devient trop petit */
 function ajuster() {
   const s = $("#semaine"), page = document.documentElement;
@@ -127,12 +134,21 @@ ACTIONS.jourVu = (b) => { jourVu = b.dataset.v; partieVue = null; majSemaine(); 
 
 ACTIONS.validerOubliee = (b) => validerSeance(D.seances.get(b.dataset.v));
 
-/* Le gorille : ce qu'il a travaillé sur les 7 derniers jours. Ça avance chaque jour, sans repartir de zéro le lundi.
-   À côté, la dernière fois de chaque partie du corps. On en touche une, et le conseil en parle. Si un autre jour est choisi, c'est ce jour-là qui s'affiche. */
+/* La chaleur des muscles au jour choisi : une séance chauffe à fond le jour même, puis refroidit en une semaine.
+   Pour un jour à venir, on compte les séances prévues d'ici là. CHAUD : à partir de combien d'exercices un muscle est au maximum. */
+const REFROIDIT = [1, .85, .68, .5, .34, .2, .1], CHAUD = 2.5;
+const comptees = (d) => { const j = aujourdhui(); return toutesSeances().filter((s) => s.date <= d && s.exos.length && (estFaite(s) || s.date >= j)); };
+const commeFaite = (s) => estFaite(s) ? s : { ...s, validee: true, exos: s.exos.map((l) => ({ ...l, fait: true })) };
+function chaleurJour(d) {
+  const r = {};
+  for (const s of comptees(d)) { const n = joursEntre(s.date, d); if (n < REFROIDIT.length) for (const [m, v] of Object.entries(repartition([commeFaite(s)], D.exos).muscles)) r[m] = (r[m] || 0) + v * REFROIDIT[n]; }
+  return r;
+}
+/* Le gorille au jour choisi. À côté, la dernière fois de chaque partie du corps, comptée depuis ce jour-là. On en touche une, et le conseil en parle. */
 function musclesHtml() {
-  const j = aujourdhui(), faites = toutesSeances().filter(estFaite), { muscles } = repartition(faites.filter((s) => s.date > plusJours(j, -7)), D.exos), travail = dernierTravail(faites, D.exos), vue = jourVu === j ? conseil().partie : null;
-  const depuis = (g) => { const n = travail[g] ? joursEntre(travail[g].date, j) : null; return n == null ? "jamais" : n === 0 ? "auj." : n === 1 ? "hier" : n < 60 ? `${n} jours` : `${Math.round(n / 30)} mois`; };
-  return `<div class="carte" id="muscles7"><div class="corps-et-parties"><button class="vers-stats" data-a="muscles7" aria-label="Voir tes muscles dans les stats">${corpsHtml(muscles)}</button><div class="parties" role="group" aria-label="Dernière fois"><p>Dernière fois</p>${Object.keys(PARTIES).map((g) => `<button data-a="partie" data-v="${g}" aria-pressed="${g === vue}">${GROUPES.find((x) => x.id === g).court}<small>${depuis(g)}</small></button>`).join("")}</div></div>${jourVu === j ? conseilHtml() : `<div class="autre-jour">${detailJour(jourVu)}<button class="lien" data-a="revenir">${icone("retour")} Revenir à aujourd'hui</button></div>`}</div>`;
+  const j = aujourdhui(), ici = jourVu === j, c = ici ? conseil() : resumeJour(jourVu), travail = dernierTravail(comptees(jourVu).filter((s) => !ici || estFaite(s)).map(commeFaite), D.exos);
+  const depuis = (g) => { const n = travail[g] ? joursEntre(travail[g].date, jourVu) : null; return n == null ? "jamais" : n === 0 ? ici ? "auj." : "ce jour" : n === 1 ? ici ? "hier" : "la veille" : n < 60 ? `${n} jours` : `${Math.round(n / 30)} mois`; };
+  return `<div class="carte" id="muscles7"><div class="corps-et-parties"><button class="vers-stats" data-a="muscles7" aria-label="Voir tes muscles dans les stats">${corpsHtml(chaleurJour(jourVu), { complet: true, max: CHAUD })}</button><div class="parties" role="group" aria-label="Dernière fois"><p>Dernière fois</p>${Object.keys(PARTIES).map((g) => `<button data-a="partie" data-v="${g}" aria-pressed="${g === c.partie}">${GROUPES.find((x) => x.id === g).court}<small>${depuis(g)}</small></button>`).join("")}</div></div>${conseilHtml(c)}</div>`;
 }
 ACTIONS.muscles7 = () => { periode = "semaine"; regler1("semaineStats", "glissante"); aller("stats"); };
 

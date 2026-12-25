@@ -65,7 +65,8 @@ setInterval(() => {
   accueilA ||= t;
   if (!aParle || vexe() || !chimp.allonge() || $("#bulle") || t - dernierGeste < 2500 || c.getBoundingClientRect().bottom < 90) return;
   if (t - motA < (t - accueilA < 9000 ? 15000 : prochainMot)) return;
-  parler(piocher(Math.random() < .7 ? TEXTES.chimpanze.ennui : humeur()));
+  const hasard = Math.random();
+  parler(piocher(hasard < .15 ? TEXTES.anecdotes : hasard < .75 ? TEXTES.chimpanze.ennui : humeur()));
   if (Math.random() < .3) crier(auHasard(["rale", "court"]), .4);
 }, 1500);
 let parti = 0;
@@ -89,9 +90,6 @@ ACTIONS.toucherChimp = () => {
   vexeJusqua = t + 12000;
   chimp.fixer();
 };
-
-/* L'anecdote du jour : la même toute la journée, une autre demain */
-const anecdote = (j = aujourdhui()) => TEXTES.anecdotes[Math.abs(joursEntre("2026-12-26", j)) % TEXTES.anecdotes.length];
 
 /* Les bébés gorilles : seulement sur les écrans à onglets, jamais pendant un geste, une saisie ou une séance */
 let dernierGeste = 0, enScene = false, derniereScene = "";

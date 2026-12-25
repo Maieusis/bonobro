@@ -203,16 +203,17 @@ function semainesDaffilee(seances, jour) {
 }
 
 /* La matrice statistique : sa force estimée sur chaque partie du corps, comparée aux gens qui s'entraînent.
-   Repères arrondis d'après les tableaux publics de strengthlevel.com : [charge maximale médiane d'un homme de 78 kg, celle d'une femme de 66 kg, écart].
-   Les haltères se notent pour un seul haltère. Au poids du corps, le repère compte la personne et le poids ajouté.
-   Les machines changent d'une salle à l'autre, elles pèsent donc deux fois moins dans le résultat. */
+   Chaque repère est la moyenne de trois bases indépendantes, relevées le 25 décembre 2026 : Strength Level (niveau intermédiaire), Gravitus (médiane
+   au même poids de corps) et Symmetric Strength (médiane des membres). Le soulevé roumain n'est que dans les deux premières, les dips et les tractions
+   que dans la première et la dernière. Entre les bases, l'écart avec le repère est de 10 % au plus. Un exercice connu d'une seule base n'entre pas ici : c'est le cas des curls,
+   des haltères et des machines.
+   [charge maximale d'un homme de 80 kg, celle d'une femme de 63 kg, écart type]. Au poids du corps, le repère compte la personne et le poids ajouté. */
 const AXES = {
-  pecs: { nom: "Pecs", les: "les pecs", libre: { "developpe-couche": [96, 51, .4], "developpe-incline": [86, 43, .42], "developpe-couche-halteres": [38, 20, .45], dips: [127, 83, .24] }, machine: { "chest-press": [86, 38, .5], "pec-deck": [85, 40, .48] } },
-  epaules: { nom: "Épaules", les: "les épaules", libre: { "developpe-militaire": [63, 33, .38], "developpe-epaules-halteres": [30, 15, .44], "elevations-laterales": [16, 9, .52] }, machine: { "shoulder-press": [73, 31, .55] } },
-  bras: { nom: "Bras", les: "les bras", libre: { "curl-barre": [45, 24, .48], "curl-halteres": [21, 12, .55], "curl-marteau": [23, 12, .46], "curl-pupitre": [43, 25, .46] }, machine: { "triceps-corde": [44, 25, .53] } },
-  cuisses: { nom: "Cuisses", les: "les cuisses", libre: { squat: [131, 76, .39] }, machine: { presse: [227, 151, .47], "hack-squat": [152, 92, .52] } },
-  fessiers: { nom: "Fessiers et ischios", les: "les fessiers et les ischios", libre: { "souleve-de-terre": [154, 91, .37], "souleve-roumain": [123, 69, .39], "hip-thrust": [140, 102, .52] }, machine: { "leg-curl": [80, 49, .43] } },
-  dos: { nom: "Dos", les: "le dos", libre: { "rowing-barre": [87, 44, .4], tractions: [109, 74, .2], "t-bar": [81, 44, .47], "rowing-haltere": [41, 22, .44] }, machine: { "tirage-vertical": [82, 47, .36], "tirage-horizontal": [84, 48, .39] } },
+  pecs: { nom: "Pecs", les: "les pecs", exos: { "developpe-couche": [98, 46, .3], "developpe-incline": [83, 38, .3], dips: [126, 76, .2] } },
+  epaules: { nom: "Épaules", les: "les épaules", exos: { "developpe-militaire": [60, 30, .3] } },
+  cuisses: { nom: "Cuisses", les: "les cuisses", exos: { squat: [125, 73, .33] } },
+  fessiers: { nom: "Fessiers et ischios", les: "les fessiers et les ischios", exos: { "souleve-de-terre": [148, 86, .33], "souleve-roumain": [122, 68, .38] } },
+  dos: { nom: "Dos", les: "le dos", exos: { "rowing-barre": [87, 45, .32], tractions: [110, 69, .2] } },
 };
 /* Le profil : { sexe: "h" ou "f", poids, naissance (année, facultative) }. Rend null s'il manque de quoi comparer. */
 function lireProfil(p) {
@@ -245,13 +246,13 @@ function pointsForts(seances, profil, jour) {
     const max = maxEstime(kg, l.reps);
     if (!(tops[l.exo]?.max >= max)) tops[l.exo] = { max, ligne: l, kg, corps };
   }
-  const f = profil.sexe === "f", echelle = Math.pow(profil.poids / (f ? 66 : 78), .8) * forceSelonAge(profil.age, profil.sexe);
+  const f = profil.sexe === "f", echelle = Math.pow(profil.poids / (f ? 63 : 80), f ? .55 : .8) * forceSelonAge(profil.age, profil.sexe);
   for (const [id, axe] of Object.entries(AXES)) {
     let total = 0, parts = 0; const exos = [];
-    for (const [part, liste] of [[1, axe.libre], [.5, axe.machine]]) for (const [exo, [h, fe, ecart]] of Object.entries(liste)) {
+    for (const [exo, [h, fe, ecart]] of Object.entries(axe.exos)) {
       if (!tops[exo]) continue;
       const t = tops[exo], moyenne = (f ? fe : h) * echelle;
-      total += part * Math.log(t.max / moyenne) / ecart; parts += part;
+      total += Math.log(t.max / moyenne) / ecart; parts++;
       exos.push({ exo, ligne: t.ligne, ...contreMoyenne(t, moyenne, profil.poids) });
     }
     if (parts) { const z = Math.max(-3, Math.min(3, total / parts)); r[id] = { z, exos }; }
