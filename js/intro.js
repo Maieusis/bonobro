@@ -2,6 +2,7 @@
    On peut la revoir depuis les paramètres. */
 let etape = "";
 const petitsNoel = `<span class="petits filme" data-film="bebes-noel"><img src="images/bebes-noel.webp" alt=""></span>`;
+const UN_AN = "M12 94 38 90 62 80 88 82 112 71 138 66 162 68 188 55 212 50 238 44 262 33 282 32 304 22";
 const passer = `<button class="lien passer" data-a="etape" data-v="pitch">Passer</button>`;
 const ETAPES = {
   paquet: () => `<div class="scene-cadeau"><button data-a="ouvrirCadeau" aria-label="Ouvrir le cadeau">${petitsNoel}<img class="boite" src="images/cadeau-boite.webp" alt=""><img class="couvercle" src="images/cadeau-couvercle.webp" alt=""></button></div>
@@ -13,11 +14,12 @@ const ETAPES = {
     <div class="ecoute"><span class="ondes" aria-hidden="true">${"<i></i>".repeat(9)}</span><span>J'écoute…</span></div><div class="espace"></div><div class="tard"><p>Un problème ?</p><button class="grand" data-a="etape" data-v="vanne">Activer le micro</button></div>`,
   vanne: () => `${passer}<div class="loge">${vivant("orang")}</div><div class="espace"></div><h2 class="grosse">C'est une vanne, faut pas abuser, y a pas de micro</h2><p>J'espère que personne t'a vu parler à un singe.</p><div class="espace"></div><button class="grand" data-a="etape" data-v="pitch">Bon, c'est quoi cette appli ?</button>`,
   /* La seule page qui dit à quoi sert l'appli : ceux qui la reçoivent n'en savent rien. « Passer » mène donc ici. */
-  pitch: () => `<div class="loge">${vivant("orang")}</div><h2>BonoBro, c'est l'appli pour suivre ta muscu</h2><ul class="promesses">
-      <li><span class="mini-semaine" aria-hidden="true">${["lun", "mar", "mer"].map((j, i) => `<i class="${["fait", "", "prevu"][i]}">${["" + banane(), "", icone("horloge")][i]}<small>${j}</small></i>`).join("")}</span><div><b>Tu notes tes séances</b><p>Avant, pendant ou après la salle. Tu peux aussi les prévoir.</p></div></li>
-      <li><svg class="mini-courbe" viewBox="0 0 92 64" aria-hidden="true"><path class="sous" d="M4 54 24 47 44 39 64 25 86 10V64H4z"/><path class="trait" pathLength="1" d="M4 54 24 47 44 39 64 25 86 10"/><circle cx="86" cy="10" r="4.5"/></svg><div><b>Tu vois si tu progresses</b><p>Tes charges, tes records et tes stats, séance après séance.</p></div></li>
-      <li><span class="mini-gorille" aria-hidden="true">${corpsHtml({ "pecs-bas": 3, "pecs-haut": 2.4, quadriceps: 1.8, "epaules-avant": 1.6 }, { vues: ["face"] })}</span><div><b>Tu sais quoi travailler</b><p>Le gorille montre les muscles que t'as fait bosser, et ceux que t'oublies.</p></div></li>
-    </ul><p class="paye">Et chaque séance rapporte des bananes ${banane()}</p><div class="espace"></div><button class="grand" data-a="finIntro">Allez, montre-moi</button>`,
+  pitch: () => `<div class="loge">${vivant("orang")}</div><h2>Voici BonoBro, l'appli pour suivre tes performances à la salle</h2>
+    <p>Tu peux y noter et planifier tes exercices, et plus tu l'utilises, plus t'as de statistiques sur toi.</p>
+    <figure class="un-an" role="img" aria-label="Exemple : 20 kilos de plus au développé couché en un an"><figcaption><span>Développé couché</span><b>+20 kg en un an</b></figcaption>
+      <svg viewBox="0 0 320 112" aria-hidden="true"><path class="sous" d="${UN_AN}V112H12z"/><path class="trait" pathLength="1" d="${UN_AN}"/><circle class="debut" cx="12" cy="94" r="5"/><circle cx="304" cy="22" r="6.5"/><text x="10" y="80">60 kg</text><text class="fin" x="288" y="17">80 kg</text></svg>
+      <div><small>Janvier</small><small>Juin</small><small>Décembre</small></div></figure>
+    <p class="but">L'objectif, c'est pas simplement d'organiser tes séances, c'est surtout de voir ton évolution sur la durée.</p><div class="espace"></div><button class="grand" data-a="finIntro">Allez, montre-moi</button>`,
 };
 function montrerEtape(nom) {
   etape = nom;
