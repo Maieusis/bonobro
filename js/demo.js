@@ -40,7 +40,7 @@ function avecExemple(rendre) {
 
 /* Une page par onglet. Dans scene : montrer un écran, le faire défiler, poser le doigt sur un bouton. */
 const DEMO = [
-  { id: "accueil", titre: "Ton accueil", texte: "Ta semaine, les muscles que t'as bossés et ce qu'il te reste à faire, t'as tout sous les yeux.", duree: 7400,
+  { id: "accueil", titre: "Ton accueil", texte: "Ta semaine, les muscles que t'as bossés et ce qu'il te reste à faire, t'as tout sous les yeux.",
     async scene(t) {
       t.montrer("accueil", () => ECRANS.accueil());
       await t.attendre(2900);
@@ -49,7 +49,7 @@ const DEMO = [
       await t.toucher(`[data-a=jourVu][data-v="${jour}"]`);
       t.montrer("accueil", () => { jourVu = jour; return ECRANS.accueil(); }, false);
     } },
-  { id: "calendrier", titre: "Ton calendrier", texte: "Tu revois tout ce que t'as fait, sur une semaine, un mois ou toute l'année. Et tu peux prévoir la suite.", duree: 9400,
+  { id: "calendrier", titre: "Ton calendrier", texte: "Tu revois tout ce que t'as fait, sur une semaine, un mois ou toute l'année. Et tu peux prévoir la suite.",
     async scene(t) {
       const vue = (v) => () => { vueCal = v; return ECRANS.calendrier(); };
       t.montrer("calendrier", vue("semaine"));
@@ -62,7 +62,7 @@ const DEMO = [
       await t.attendre(900);
       await t.defiler(1, 2200);
     } },
-  { id: "exercices", titre: "Tes exercices", texte: "Chaque exercice garde tes poids, ton record et ta courbe. Comme ça tu sais toujours où t'en es.", duree: 8800,
+  { id: "exercices", titre: "Tes exercices", texte: "Chaque exercice garde tes poids, ton record et ta courbe. Comme ça tu sais toujours où t'en es.",
     async scene(t) {
       const vue = (v) => () => { vueExos = v; return ECRANS.exercices(); };
       t.montrer("exercices", vue("types"));
@@ -75,7 +75,7 @@ const DEMO = [
       t.montrer("exo", () => ECRANS.exo("developpe-couche"));
       t.animer("#courbe svg", [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 1700, delay: 350 });
     } },
-  { id: "stats", titre: "Tes stats", texte: "Ce que tu bosses, ce que t'oublies, et où t'es le plus fort. Plus tu notes, plus ça se remplit.", duree: 13000,
+  { id: "stats", titre: "Tes stats", texte: "Ce que tu bosses, ce que t'oublies, et où t'es le plus fort. Plus tu notes, plus ça se remplit.",
     async scene(t) {
       t.montrer("stats", () => { periode = "3"; return ECRANS.stats(); });
       t.animer(".grand-corps [data-m]", (e) => [{ opacity: 0 }, { opacity: e.style.opacity }], { duration: 1100, delay: 300 });
@@ -85,10 +85,10 @@ const DEMO = [
 ];
 let pageDemo = 0, tourDemo = 0, demoSeule = false;
 const demoHtml = () => { const { titre, texte } = DEMO[pageDemo], fin = pageDemo === DEMO.length - 1;
-  return `<div class="demo"><div class="barres" role="group" aria-label="Les pages">${DEMO.map((p, i) => `<button data-a="pageDemo" data-v="${i}" aria-label="${p.titre}" ${i === pageDemo ? 'aria-current="true"' : ""}><i class="${i < pageDemo ? "vue-faite" : ""}"><u></u></i></button>`).join("")}</div>
+  return `<div class="demo"><div class="barres" role="group" aria-label="Les pages">${DEMO.map((p, i) => `<button data-a="pageDemo" data-v="${i}" aria-label="${p.titre}" ${i === pageDemo ? 'aria-current="true"' : ""}><i class="${i <= pageDemo ? "vue-faite" : ""}"><u></u></i></button>`).join("")}${demoSeule || fin ? "" : `<button class="lien" data-a="finIntro">Passer</button>`}</div>
     <div class="dit" aria-live="polite"><h2>${titre}</h2><p>${texte}</p></div>
     <div class="scene-tel"><div class="telephone" inert aria-hidden="true"><div class="dans-tel avec-onglets"><div class="vues-tel"></div><nav id="onglets"></nav><i class="doigt"></i></div></div><span class="faux">Exemple avec de fausses séances</span></div>
-    <button class="grand" data-a="suiteDemo">${fin ? demoSeule ? "OK, j'ai compris" : "OK, on commence" : "Suivant"}</button></div>`; };
+    <div class="deux-boutons">${pageDemo || !demoSeule ? `<button class="grand doux" data-a="avantDemo">Précédent</button>` : ""}<button class="grand" data-a="suiteDemo">${fin ? demoSeule ? "OK, j'ai compris" : "OK, on commence" : "Suivant"}</button></div></div>`; };
 /* Le téléphone a la taille du vrai, réduit pour tenir dans la place qui reste */
 function cadrerDemo() {
   const s = $(".scene-tel"), t = $(".telephone");
@@ -146,11 +146,8 @@ function lancerDemo() {
   };
   /* Sans les animations, chaque page montre juste son écran */
   if (calmee) t.attendre = t.toucher = t.defiler = () => { throw new DemoFinie(); };
-  else {
-    const barre = $(".barres [aria-current] u").animate([{ transform: "scaleX(0)" }, { transform: "none" }], { duration: page.duree, fill: "forwards" });
-    barre.finished.then(() => { if (n === tourDemo && tel.isConnected && pageDemo < DEMO.length - 1) allerPageDemo(pageDemo + 1); }, () => {});
-  }
-  page.scene(t).catch((e) => { if (!(e instanceof DemoFinie)) console.error(e); });
+  /* La démonstration recommence tant qu'on reste sur la page. C'est à lui de passer à la suivante. */
+  (async () => { for (;;) { await page.scene(t); await t.attendre(4000); } })().catch((e) => { if (!(e instanceof DemoFinie)) console.error(e); });
 }
 /* Où est un élément dans son écran, sans tenir compte de la réduction ni du défilement */
 function placeDans(e, dans) {
@@ -163,7 +160,8 @@ function allerPageDemo(i) {
   lancerDemo();
 }
 ACTIONS.pageDemo = (b) => allerPageDemo(+b.dataset.v);
-ACTIONS.suiteDemo = () => pageDemo < DEMO.length - 1 ? allerPageDemo(pageDemo + 1) : demoSeule ? fermerFeuille() : montrerEtape("micro");
+ACTIONS.avantDemo = () => pageDemo ? allerPageDemo(pageDemo - 1) : montrerEtape("pitch");
+ACTIONS.suiteDemo = () => pageDemo < DEMO.length - 1 ? allerPageDemo(pageDemo + 1) : fermerFeuille();
 /* Depuis un onglet encore vide, ou depuis les paramètres */
 ACTIONS.voirExemple = (b) => {
   demoSeule = true; pageDemo = Math.max(0, DEMO.findIndex((p) => p.id === b.dataset.v));

@@ -78,6 +78,8 @@ const sansCoupure = (t) => texteNet(t).replace(/\S+-\S+/g, `<span class="ensembl
 const melanger = (l) => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
 /* Un nouveau tour : les timbrées sont glissées entre les autres, jamais deux de suite, et pas en premier */
 function tourDeQuestions(derniere) {
+  /* Le tout premier tour commence par les questions les plus fortes, dans l'ordre choisi */
+  if (!derniere) { const fortes = TEXTES.premieres; return [...fortes, ...melanger(TEXTES.questions).map((q) => q[1]).filter((q) => !fortes.includes(q))]; }
   const serieuses = melanger(TEXTES.questions).map((q) => q[1]), places = new Set(melanger(serieuses.keys()).slice(0, TEXTES.timbrees.length)), droles = melanger(TEXTES.timbrees);
   if (serieuses[0] === derniere) serieuses.push(serieuses.shift());
   return serieuses.flatMap((q, i) => places.has(i) ? [q, droles.pop()[0]] : [q]);
@@ -85,11 +87,11 @@ function tourDeQuestions(derniere) {
 let tour = null;
 function questionDuMoment(passer) {
   const j = aujourdhui(), toutes = new Map([...TEXTES.questions.map((q) => [q[1], q]), ...TEXTES.timbrees.map((q) => [q[0], q])]);
-  tour ||= reglage("questions", { jour: j, file: [] });
+  tour ||= reglage("questionsDuJour", { jour: j, file: [] });
   const file = tour.file.filter((q) => toutes.has(q)), avance = file.length && (passer || tour.jour !== j), derniere = file[0];
   if (avance) file.shift();
   if (!file.length) file.push(...tourDeQuestions(derniere));
-  if (avance || tour.jour !== j || file.length !== tour.file.length) { tour = { jour: j, file }; regler1("questions", tour); }
+  if (avance || tour.jour !== j || file.length !== tour.file.length) { tour = { jour: j, file }; regler1("questionsDuJour", tour); }
   return toutes.get(file[0]);
 }
 const enonce = (q) => q.length === 2 ? q[0] : q[1];
