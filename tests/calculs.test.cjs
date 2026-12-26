@@ -59,12 +59,13 @@ test("kilos soulevés : seulement ce qui est fait et noté", () => {
   ok.equal(A.kilosDe(s("2026-12-01", [dc(60), dc(70, { fait: false }), l("dips", { series: 3, reps: 10 }), l("squat")])), 2400);
 });
 test("les questions de l'orang-outan tiennent dans sa carte", () => {
-  const { questions } = new Function(lis("textes.js") + ";return TEXTES")();
-  ok.equal(questions.length, 50);
-  for (const i of [0, 1, 4]) ok.equal(new Set(questions.map((q) => q[i])).size, 50);
-  for (const q of questions) {
-    ok.equal(q.length, 6, q[1]); ok.ok(q.every((x) => x && !/[—–]/.test(x)), q[1]);
-    ok.ok(q[1].length <= 68 && q[1].endsWith("?") && q[2].length + q[3].length <= 640, q[1]);
+  const { questions, timbrees } = new Function(lis("textes.js") + ";return TEXTES")();
+  ok.equal(questions.length, 40);
+  for (const i of [0, 1, 4]) ok.equal(new Set(questions.map((q) => q[i])).size, 40);
+  for (const q of [...questions, ...timbrees]) {
+    const enonce = q.length === 2 ? q[0] : q[1];
+    ok.ok(q.length === 6 || q.length === 2, enonce); ok.ok(q.every((x) => x && !/[—–]/.test(x)), enonce); ok.ok(enonce.length <= 73 && enonce.endsWith("?"), enonce);
+    if (q.length === 6) ok.ok(q[2].length + q[3].length <= 640, enonce);
   }
 });
 test("nom court pour les petites cases", () => {

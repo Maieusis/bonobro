@@ -63,8 +63,6 @@ function conseilPartie(g) {
   return { partie: g, titre, texte: `Dernière fois ${quandCourt(fois.date)}${x.charge ? `, ${nombre(x.charge)} kg en ${enPhrase(exo(x.exo).nom)}` : ""}.`, bouton: boutonsPour(g) };
 }
 ACTIONS.partie = (b) => { const g = b.dataset.v; partieVue = partieVue === g ? null : g; jourVu = aujourdhui(); majSemaine(); $(`[data-a=partie][data-v=${g}]`).focus({ preventScroll: true }); };
-/* Une phrase qui ne change pas dans la journée */
-const piocherDuJour = (l) => l[Math.abs(joursEntre("2026-12-26", aujourdhui())) % l.length];
 function bravo(s) {
   const { battus } = relireRecords(toutesSeances(), D.exos), r = battus.find((x) => x.seance === s.id), kg = kilosDe(s);
   return r ? `${nombre(r.charge)} kg en ${minuscule(exo(r.exo).nom)}, c'est ton record.` : kg ? `T'as soulevé ${poidsCourt(kg)}, maintenant va manger.` : "T'as bien bossé, maintenant va manger.";
@@ -75,14 +73,37 @@ const nomsDe = (ids) => ids.map((id, i) => (i ? enPhrase : (n) => n)(exo(id).nom
 const texteNet = (t) => net(t).replace(/ (?=[:;?!»])/g, "\u00a0").replace(/« /g, "«\u00a0");
 /* Une phrase où « peut-on » et « qu'est-ce » ne se coupent pas en bout de ligne */
 const sansCoupure = (t) => texteNet(t).replace(/\S+-\S+/g, `<span class="ensemble">$&</span>`);
-/* L'orang-outan pose une question de philosophie, la même toute la journée. On la touche pour lire ce qu'en dit un philosophe. */
-function questionHtml() {
-  const [theme, question] = piocherDuJour(TEXTES.questions);
-  return `<button class="carte loge ${question.length > 52 ? "longue" : ""}" id="sage" data-a="reflechir">${vivant("orang")}<small>Philosophie : ${net(minuscule(theme))}</small><b>${sansCoupure(question)}</b><span>Lire la réflexion${icone("suivant")}</span></button>`;
+/* L'orang-outan pose une question. On la touche pour lire la suite, ou on passe à une autre.
+   L'ordre est tiré au hasard et retenu : aucune ne revient avant que toutes soient passées. Une nouvelle chaque jour. */
+const melanger = (l) => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
+/* Un nouveau tour : les timbrées sont glissées entre les autres, jamais deux de suite, et pas en premier */
+function tourDeQuestions(derniere) {
+  const serieuses = melanger(TEXTES.questions).map((q) => q[1]), places = new Set(melanger(serieuses.keys()).slice(0, TEXTES.timbrees.length)), droles = melanger(TEXTES.timbrees);
+  if (serieuses[0] === derniere) serieuses.push(serieuses.shift());
+  return serieuses.flatMap((q, i) => places.has(i) ? [q, droles.pop()[0]] : [q]);
 }
+let tour = null;
+function questionDuMoment(passer) {
+  const j = aujourdhui(), toutes = new Map([...TEXTES.questions.map((q) => [q[1], q]), ...TEXTES.timbrees.map((q) => [q[0], q])]);
+  tour ||= reglage("questions", { jour: j, file: [] });
+  const file = tour.file.filter((q) => toutes.has(q)), avance = file.length && (passer || tour.jour !== j), derniere = file[0];
+  if (avance) file.shift();
+  if (!file.length) file.push(...tourDeQuestions(derniere));
+  if (avance || tour.jour !== j || file.length !== tour.file.length) { tour = { jour: j, file }; regler1("questions", tour); }
+  return toutes.get(file[0]);
+}
+const enonce = (q) => q.length === 2 ? q[0] : q[1];
+const questionHtml = () => `<div class="carte loge" id="sage">${vivant("orang")}<button class="sa-question" data-a="reflechir"><b>${sansCoupure(enonce(questionDuMoment()))}</b></button><button class="passer" data-a="passerQuestion" aria-label="Une autre question">${icone("hasard")}</button></div>`;
+ACTIONS.passerQuestion = (b) => {
+  const t = $("#sage b"); t.innerHTML = sansCoupure(enonce(questionDuMoment(true)));
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) t.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+  b.blur();
+};
 ACTIONS.reflechir = () => {
-  const [theme, question, idee, suite, auteur, oeuvre] = piocherDuJour(TEXTES.questions);
-  ouvrirFeuille(() => `${enteteFeuille(`Philosophie : ${net(minuscule(theme))}`)}<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(question)}</h3></div><div class="reflexion"><p>${texteNet(idee)}</p><p>${texteNet(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: "La question de philosophie du jour" });
+  const q = questionDuMoment(), scene = `<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(enonce(q))}</h3></div>`;
+  if (q.length === 2) return ouvrirFeuille(() => `${enteteFeuille("Question très sérieuse")}${scene}<p class="reponse">${texteNet(q[1])}</p>`, { titre: "Question très sérieuse" });
+  const [theme, , idee, suite, auteur, oeuvre] = q;
+  ouvrirFeuille(() => `${enteteFeuille(theme)}${scene}<div class="reflexion"><p>${texteNet(idee)}</p><p>${texteNet(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: theme });
 };
 ACTIONS.pasFaite = (b) => { regler1("pasFaite", b.dataset.v); majSemaine(); };
 ACTIONS.refaireAujourdhui = (b) => ouvrirSeance(modeles()[b.dataset.v], aujourdhui());
