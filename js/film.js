@@ -6,9 +6,9 @@ const FILMS = {
   allonge: { cadre: [195, -46, 900, 720] },
   jambe: { cadre: [195, -46, 900, 720] },
   banane: { cadre: [5, -46, 1090, 720] },
-  assoit: { cadre: [195, -46, 976, 720] },
+  assoit: { cadre: [195, -94, 976, 768] },
   etire: { cadre: [341, -46, 944, 720] },
-  recouche: { cadre: [195, -46, 976, 720] },
+  recouche: { cadre: [195, -94, 976, 768] },
 };
 const SCENE = { x: -99, y: -172, l: 1364, h: 892 };
 const PEINTRE = {
@@ -20,6 +20,19 @@ const PEINTRE = {
 };
 /* Taille des images d'accessoires, la même que celle du chimpanzé assis */
 const PARURE = { l: 560, h: 795 };
+
+/* Envoie l'image du film à la carte graphique. Une bobine donne une image décodée, que certains téléphones veulent d'abord voir sur une toile. */
+let relais;
+function verser(gl, v) {
+  const im = v instanceof Bobine ? v.image : v, envoyer = (x) => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, x);
+  if (im === v) return envoyer(v);
+  if (!relais) try { envoyer(im); if (!gl.getError()) return; } catch { /* on passe par la toile */ }
+  relais ??= document.createElement("canvas").getContext("2d");
+  const l = v.videoWidth, h = v.videoHeight;
+  if (relais.canvas.width !== l || relais.canvas.height !== h) Object.assign(relais.canvas, { width: l, height: h });
+  relais.drawImage(im, 0, 0, l, h);
+  envoyer(relais.canvas);
+}
 
 /* Une surface où peindre un film : renvoie une fonction (vidéo, [x, y, largeur, hauteur]) en repère de la carte graphique.
    Sa fonction poser(image, { o, cote, tete }) ajoute un accessoire par-dessus. */
@@ -46,7 +59,7 @@ function peintre(toile) {
   let pa, u;
   const peindre = (v, cadre) => {
     gl.useProgram(pr); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, film);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v);
+    verser(gl, v);
     gl.uniform4f(place, ...cadre);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -98,6 +111,10 @@ function instant(v) {
 }
 /* Le film est chargé en entier avant de jouer : il ne s'arrête jamais en route, même sans réseau */
 async function ouvrirFilm(nom) {
+  if (POMME && bobinesPossibles()) try {
+    const r = await fetch(`films/${nom}.mp4`);
+    if (r.ok) return await ouvrirBobine(await r.arrayBuffer());
+  } catch (e) { noter(e); }
   const v = permis.pop() ?? ecran();
   const ouvrir = (src) => new Promise((ok, non) => {
     const fin = setTimeout(() => non(new Error("trop long")), 9000), clore = (f) => (e) => { clearTimeout(fin); v.onloadedmetadata = v.onloadeddata = v.onerror = null; f(e); };

@@ -78,6 +78,8 @@ addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas
   navigator.storage?.persist?.()?.catch?.(() => {});
   if ("serviceWorker" in navigator && !window.APERCU) {
     try {
+      /* Au tout premier lancement, le film du cadeau se charge d'abord, et le reste de l'appli après */
+      for (let i = 0; i < 40 && etape === "paquet" && !$(".petits .vu"); i++) await new Promise((ok) => setTimeout(ok, 250));
       const deja = !!navigator.serviceWorker.controller;
       const r = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
       const rafraichir = () => r.active?.postMessage("rafraichir");

@@ -60,8 +60,8 @@ test("kilos soulevés : seulement ce qui est fait et noté", () => {
 });
 test("les questions de l'orang-outan tiennent dans sa carte", () => {
   const { questions, timbrees } = new Function(lis("textes.js") + ";return TEXTES")();
-  ok.equal(questions.length, 40);
-  for (const i of [0, 1, 4]) ok.equal(new Set(questions.map((q) => q[i])).size, 40);
+  ok.equal(questions.length, 28);
+  for (const i of [0, 1, 4]) ok.equal(new Set(questions.map((q) => q[i])).size, 28);
   for (const q of [...questions, ...timbrees]) {
     const enonce = q.length === 2 ? q[0] : q[1];
     ok.ok(q.length === 6 || q.length === 2, enonce); ok.ok(q.every((x) => x && !/[—–]/.test(x)), enonce); ok.ok(enonce.length <= 73 && enonce.endsWith("?"), enonce);

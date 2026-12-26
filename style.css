@@ -89,7 +89,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 .avec-onglets .ecran-accueil { overflow-x: clip; display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(var(--nav) + 12px); }
 .haut { position: relative; flex: none; height: calc(var(--film) * .47); display: flex; gap: 2px; align-items: flex-start; }
 .haut h1 { flex: 1; font: 850 32px/1 Titre; padding-top: 6px; white-space: nowrap; }
-.haut > button { z-index: 4; }
+.haut > button { z-index: 2; }
 #compte { position: relative; display: flex; align-items: center; gap: 5px; background: var(--carte); border-radius: 99px; padding: 3px 15px 3px 7px; font: 800 24px/1 Titre; height: 44px; } #compte .banane { width: 32px; height: 32px; } .haut .rond { width: 44px; height: 44px; }
 #semaine { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; margin: 0 -16px; padding: 24px 16px 0; background: var(--fond); border-radius: 30px 30px 0 0; }
 #semaine > .carte, #semaine .carte { margin: 0; }
@@ -143,7 +143,7 @@ main { max-width: 480px; margin: auto; padding: calc(14px + var(--haut)) 16px ca
 #onglets > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 54px; color: var(--doux); font: 650 14px/1 Titre; } #onglets [aria-current] { color: var(--feuille); }
 #creer i { width: 62px; height: 62px; margin-top: -26px; border-radius: 50%; display: grid; place-items: center; background: var(--vif); color: var(--sur-vif); box-shadow: 0 0 0 6px var(--barre); transition: transform .15s; } #creer .icone { width: 28px; height: 28px; stroke-width: 2.6; } #creer:active i { transform: scale(.93); }
 #piste { position: fixed; left: 0; right: 0; bottom: var(--nav); height: 0; z-index: 7; pointer-events: none; display: none; } .avec-onglets #piste { display: block; } .bloque #piste { display: none; }
-#piste div { position: absolute; left: 0; bottom: -2.5px; } .film { display: block; width: 100%; opacity: 0; } .film.vu { opacity: 1; }
+#piste[hidden] { display: none !important; } #piste div { position: absolute; left: 0; bottom: -2.5px; } .film { display: block; width: 100%; opacity: 0; } .film.vu { opacity: 1; }
 /* Un film posé sur son image : l'image reste en dessous jusqu'à ce qu'il joue */
 .filme .film { position: absolute; inset: 0; height: 100%; } .filme:has(.vu) img { visibility: hidden; } .vivant.orang { height: auto !important; aspect-ratio: 560 / 381; animation: none; }
 .vol { position: fixed; width: 34px; z-index: 20; pointer-events: none; }
