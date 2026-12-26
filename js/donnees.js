@@ -5,6 +5,10 @@ const NOM_BASE = "carnet-entrainement";
 const VERSION_DONNEES = 1;
 const TABLES = ["exercices", "seances", "types", "reglages"];
 
+/* Le mode « données d'exemple » : pendant qu'il est actif, D contient des séances inventées et les vraies attendent dans vraies.
+   Rien n'est alors écrit sur le téléphone. S'il ferme l'appli, le mode s'arrête et tout ce qui est enregistré est encore là. */
+let vraies = null;
+const inventes = new Set(); // ce qui a été créé pendant l'exemple ne doit jamais finir dans ses vraies données
 const D = { exos: new Map(), seances: new Map(), types: new Map(), reglages: new Map(), durable: true };
 const MEMOIRES = { exercices: "exos", seances: "seances", types: "types", reglages: "reglages" };
 let base = null;
@@ -39,26 +43,37 @@ async function charger() {
   }
 }
 
+const parId = (l) => new Map(l.map((x) => [x.id, x]));
 function remplir({ exercices, seances, types, reglages }) {
-  D.exos = new Map(BIBLIOTHEQUE.map((e) => [e.id, { ...e, fourni: true }]));
-  for (const e of exercices) D.exos.set(e.id, { ...D.exos.get(e.id), ...e, garde: true });
-  D.seances = new Map(seances.map((s) => [s.id, s]));
-  D.types = new Map(types.map((t) => [t.id, t]));
-  D.reglages = new Map(reglages.map((r) => [r.id, r]));
+  const ici = vraies || D;
+  ici.exos = parId(BIBLIOTHEQUE.map((e) => ({ ...e, fourni: true })));
+  for (const e of exercices) ici.exos.set(e.id, { ...ici.exos.get(e.id), ...e, garde: true });
+  Object.assign(ici, { seances: parId(seances), types: parId(types), reglages: parId(reglages) });
 }
+function passerEnExemple({ exercices = [], seances, types, reglages }) {
+  if (vraies) return;
+  const exos = parId(BIBLIOTHEQUE.map((e) => ({ ...e, fourni: true })));
+  for (const e of exercices) exos.set(e.id, { ...exos.get(e.id), ...e });
+  for (const x of [...seances, ...types]) inventes.add(x.id);
+  vraies = { exos: D.exos, seances: D.seances, types: D.types, reglages: D.reglages };
+  Object.assign(D, { exos, seances: parId(seances), types: parId(types), reglages: parId(reglages) });
+}
+function revenirAuxVraies() { if (vraies) { Object.assign(D, vraies); vraies = null; } }
 
 /* ops : [table, "put", objet] ou [table, "delete", id] */
 function ecrire(ops) {
+  const exemple = vraies || D.exemple;
+  if (exemple) { for (const [t, quoi, x] of ops) if (quoi === "put" && t !== "reglages" && !BIBLIOTHEQUE.some((e) => e.id === x.id)) inventes.add(x.id); }
+  else ops = ops.filter(([, , x]) => !inventes.has(x?.id ?? x));
   for (const [t, quoi, x] of ops) {
     const m = D[MEMOIRES[t]];
     if (quoi === "put" && t === "exercices") x.garde = true; // garde : modifié ou créé par lui, donc à sauvegarder
     if (quoi === "put") m.set(x.id, x); else m.delete(x);
   }
-  return enregistrer(ops, true);
+  return exemple ? Promise.resolve(true) : enregistrer(ops, true);
 }
 
 async function enregistrer(ops, reessayer) {
-  if (D.exemple) return true; // la démo ne laisse aucune trace
   try {
     if (!base) base = await ouvrirBase();
     await new Promise((ok, non) => {

@@ -20,14 +20,17 @@ function donneesExemple() {
   const table = (l) => new Map(l.map((x) => [x.id, x]));
   return exemple = { jour: j, seances: table(seances), types: table(types), profil: { sexe: "h", poids: 78, naissance: new Date().getFullYear() - 28 } };
 }
+/* Ses choix d'affichage restent, mais pas ce qui dépend de ses vraies séances */
+function reglagesExemple(e) {
+  const l = new Map(D.reglages);
+  for (const id of ["boutique", "pasFaite", "basAccueil", "semaineStats"]) l.delete(id);
+  return l.set("profil", { id: "profil", valeur: e.profil });
+}
 /* Dessine un écran comme si ces séances étaient les siennes, puis remet tout en place aussitôt */
 function avecExemple(rendre) {
   const e = donneesExemple(), j = aujourdhui(), vrai = { ...D };
   const vues = [semaineVue, jourVu, partieVue, tour, jourChoisi, moisVu, lundiVu, vueCal, vueExos, filtreEcran, periode, muscleVu, barreVue, tousMuscles, axeVu, pointVu, echelle];
-  const reglages = new Map(D.reglages);
-  for (const id of ["boutique", "pasFaite", "basAccueil", "semaineStats"]) reglages.delete(id);
-  reglages.set("profil", { id: "profil", valeur: e.profil });
-  Object.assign(D, { seances: e.seances, types: e.types, exos: new Map(D.exos), reglages, exemple: true, durable: true });
+  Object.assign(D, { seances: e.seances, types: e.types, exos: new Map(D.exos), reglages: reglagesExemple(e), exemple: true, durable: true });
   semaineVue = lundiDe(j); jourVu = jourChoisi = j; moisVu = j.slice(0, 7); partieVue = muscleVu = barreVue = axeVu = null; vueExos = "types"; filtreEcran = { q: "", groupe: "" }; periode = "mois"; tousMuscles = false;
   /* En début de semaine il n'y a encore rien à voir : on montre la semaine d'avant */
   lundiVu = joursEntre(lundiDe(j), j) < 3 ? plusJours(lundiDe(j), -7) : lundiDe(j); vueCal = "semaine";
@@ -43,7 +46,7 @@ const DEMO = [
   { id: "accueil", titre: "Ton accueil", texte: "Ta semaine, les muscles que t'as bossés et ce qu'il te reste à faire, t'as tout sous les yeux.",
     async scene(t) {
       t.montrer("accueil", () => ECRANS.accueil());
-      await t.attendre(2900);
+      await t.attendre(1900);
       const j = aujourdhui(), jour = avecExemple(() => JOURS.map((_, i) => plusJours(lundiDe(j), i)).filter((d) => d !== j && seancesDe(d).length)[0]);
       if (!jour) return;
       await t.toucher(`[data-a=jourVu][data-v="${jour}"]`);
@@ -53,34 +56,36 @@ const DEMO = [
     async scene(t) {
       const vue = (v) => () => { vueCal = v; return ECRANS.calendrier(); };
       t.montrer("calendrier", vue("semaine"));
-      await t.attendre(2500);
+      await t.attendre(1700);
       await t.toucher("[data-a=vueCal][data-v=mois]");
       t.montrer("calendrier", vue("mois"), false);
-      await t.attendre(2100);
+      await t.attendre(1500);
       await t.toucher("[data-a=vueCal][data-v='12']");
       t.montrer("calendrier", vue("12"), false);
-      await t.attendre(900);
-      await t.defiler(1, 2200);
+      await t.attendre(700);
+      await t.defiler(1, 1500);
     } },
   { id: "exercices", titre: "Tes exercices", texte: "Chaque exercice garde tes poids, ton record et ta courbe. Comme ça tu sais toujours où t'en es.",
     async scene(t) {
       const vue = (v) => () => { vueExos = v; return ECRANS.exercices(); };
       t.montrer("exercices", vue("types"));
-      await t.attendre(1900);
+      await t.attendre(1300);
       await t.toucher("[data-a=vueExos][data-v=exos]");
       t.montrer("exercices", vue("exos"), false);
-      await t.attendre(700);
+      await t.attendre(450);
       await t.defiler("[data-v=exo-developpe-couche]", 900);
       await t.toucher("[data-v=exo-developpe-couche]");
       t.montrer("exo", () => ECRANS.exo("developpe-couche"));
-      t.animer("#courbe svg", [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 1700, delay: 350 });
+      t.animer("#courbe svg", [{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0)" }], { duration: 1200, delay: 300 });
+      await t.attendre(1300);
     } },
   { id: "stats", titre: "Tes stats", texte: "Ce que tu bosses, ce que t'oublies, et où t'es le plus fort. Plus tu notes, plus ça se remplit.",
     async scene(t) {
       t.montrer("stats", () => { periode = "3"; return ECRANS.stats(); });
       t.animer(".grand-corps [data-m]", (e) => [{ opacity: 0 }, { opacity: e.style.opacity }], { duration: 1100, delay: 300 });
-      await t.attendre(2500);
-      for (const [cible, pause] of [[".sous-titre", 1300], ["#toile", 2100], [".tuiles", 1300], ["#bananes-stats", 0]]) { await t.defiler(cible, 1000); await t.attendre(pause); }
+      await t.attendre(1500);
+      for (const [cible, pause] of [[".sous-titre", 700], ["#toile", 1100], [".tuiles", 700]]) { await t.defiler(cible, 650); await t.attendre(pause); }
+      await t.defiler("#bananes-stats", 650);
     } },
 ];
 let pageDemo = 0, tourDemo = 0, demoSeule = false;
@@ -147,7 +152,7 @@ function lancerDemo() {
   /* Sans les animations, chaque page montre juste son écran */
   if (calmee) t.attendre = t.toucher = t.defiler = () => { throw new DemoFinie(); };
   /* La démonstration recommence tant qu'on reste sur la page. C'est à lui de passer à la suivante. */
-  (async () => { for (;;) { await page.scene(t); await t.attendre(4000); } })().catch((e) => { if (!(e instanceof DemoFinie)) console.error(e); });
+  (async () => { for (;;) { await page.scene(t); await t.attendre(1300); } })().catch((e) => { if (!(e instanceof DemoFinie)) console.error(e); });
 }
 /* Où est un élément dans son écran, sans tenir compte de la réduction ni du défilement */
 function placeDans(e, dans) {
@@ -171,3 +176,27 @@ ACTIONS.voirExemple = (b) => {
   lancerDemo();
 };
 const lienExemple = (page) => `<button class="lien" data-a="voirExemple" data-v="${page}">Voir ce que ça donne une fois rempli</button>`;
+
+/* Le mode « données d'exemple », pour montrer l'appli à quelqu'un. Voir vraies dans js/donnees.js : ses séances à lui ne bougent pas. */
+async function modeExemple(oui) {
+  while (feuilles.length) await fermerFeuille();
+  taire(); ACTIONS.chut();
+  if (oui) {
+    const e = donneesExemple(), favoris = ["squat", "developpe-couche", "tractions"].map((id) => ({ id, favori: true }));
+    passerEnExemple(copie({ exercices: favoris, seances: [...e.seances.values()], types: [...e.types.values()], reglages: [...reglagesExemple(e).values()] }));
+  } else revenirAuxVraies();
+  semaineVue = jourVu = partieVue = jourChoisi = moisVu = lundiVu = vueCal = muscleVu = barreVue = axeVu = tour = null;
+  vueExos = "types"; filtreEcran = { q: "", groupe: "" }; periode = "mois"; tousMuscles = false; progresVu = 0;
+  document.documentElement.classList.toggle("exemple", !!vraies);
+  $("#bandeau-exemple").hidden = !vraies;
+  colorer(); dessiner();
+  dire(oui ? "C'est rempli avec un an de fausses séances, va voir les onglets." : "T'as retrouvé tes données à toi.");
+}
+SAISIES.modeExemple = (i) => modeExemple(i.checked);
+ACTIONS.finExemple = () => modeExemple(false);
+/* S'il a oublié de le couper, ses vraies données reviennent toutes seules quand il rouvre l'appli plus tard */
+let exempleCache = 0;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) exempleCache = Date.now();
+  else if (vraies && Date.now() - exempleCache > 36e5) modeExemple(false);
+});
