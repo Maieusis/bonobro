@@ -77,6 +77,7 @@ function vueSemaine() {
   const { battus } = relireRecords(toutesSeances(), D.exos), gain = faites.reduce((t, s) => t + bananesDe(s, battus), 0), kg = faites.reduce((t, s) => t + kilosDe(s), 0);
   return `${navCal("semaineCal", `${jourMois(lundiVu)} au ${jourMois(plusJours(lundiVu, 6))}`, lundiVu === lundiDe(j) ? "Cette semaine" : "")}
     ${faites.length ? `<section class="carte bilan"><div><b>+${gain} ${banane()}</b><p>${[pluriel(faites.length, "séance"), kg && `${poidsCourt(kg)} soulevés`].filter(Boolean).join("<br>")}</p></div>${corpsHtml(repartition(faites, D.exos).muscles)}</section>` : ""}
+    ${toutesSeances().length ? "" : lienExemple("calendrier")}
     <ul class="planning">${jours.map((d, i) => { const s = seancesDe(d); return `<li class="${d === j ? "auj" : ""} ${d < j ? "passe" : ""}" ${d >= j ? `data-depot="${d}"` : ""}><h2>${JOURS[i]}<b>${+d.slice(8)}</b></h2><div>${s.map((x) => carteSeance(x, true)).join("")}${s.length ? "" : `<button class="poser" data-a="preparer" data-v="${d}" aria-label="Ajouter une séance, ${dateLongue(d)}">${icone("plus")}</button>`}</div></li>`; }).join("")}</ul>
     ${prevues ? `<p class="astuce">Reste appuyé sur une séance prévue pour la changer de jour.</p>` : ""}
     ${l.length ? `<button class="lien" data-a="recopier">${icone("copier")} Recopier cette semaine sur les suivantes</button>` : ""}`;

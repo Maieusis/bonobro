@@ -1,5 +1,5 @@
 /* Le chimpanzé de l'accueil, en vrai film. Il se la coule douce sur le bord de la carte de la semaine,
-   se redresse, s'étire, se recouche, et mange sa banane quand on le touche. Il garde ce qu'il porte.
+   se redresse une fois de temps en temps, s'étire, se recouche, et mange sa banane après une séance. Il garde ce qu'il porte.
    Chaque film empile deux images : les couleurs en haut, la découpe en bas. La carte graphique les réunit.
    Les cadres sont en points de la scène : [gauche, haut, largeur, hauteur]. Le bord de la carte est à 415. */
 const FILMS = {
@@ -13,7 +13,8 @@ const FILMS = {
 const SCENE = { x: -99, y: -172, l: 1364, h: 892 };
 const PEINTRE = {
   points: "attribute vec2 p;uniform vec4 c;varying vec2 t;void main(){t=vec2(p.x,1.-p.y);gl_Position=vec4(c.xy+p*c.zw,0,1);}",
-  couleurs: "precision mediump float;varying vec2 t;uniform sampler2D f;void main(){float y=clamp(t.y,.002,.998)*.5;float a=smoothstep(.05,.95,texture2D(f,vec2(t.x,y+.5)).r);gl_FragColor=vec4(texture2D(f,vec2(t.x,y)).rgb*a,a);}",
+  /* Entre deux images du film (g puis f), on montre un mélange des deux (n) : le mouvement reste doux quel que soit le rythme de l'écran */
+  couleurs: "precision mediump float;varying vec2 t;uniform sampler2D f,g;uniform float n;vec4 lire(sampler2D s){float y=clamp(t.y,.002,.998)*.5;float a=smoothstep(.05,.95,texture2D(s,vec2(t.x,y+.5)).r);return vec4(texture2D(s,vec2(t.x,y)).rgb*a,a);}void main(){gl_FragColor=n<.999?mix(lire(g),lire(f),n):lire(f);}",
   /* Un accessoire : tourné et posé (o), limité à un côté de son image (k), et caché là où passe la tête (e, dans le repère de la tête) */
   placer: "attribute vec2 p;uniform vec4 m,o,s;varying vec2 t,q;void main(){t=p;vec2 a=p*m.xy;q=vec2(o.x*a.x-o.y*a.y+o.z,o.y*a.x+o.x*a.y+o.w);gl_Position=vec4((q.x-s.x)/s.z*2.-1.,1.-(q.y-s.y)/s.w*2.,0,1);}",
   accessoire: "precision mediump float;varying vec2 t;varying highp vec2 q;uniform sampler2D f;uniform vec2 k;uniform highp vec4 e;uniform float v;void main(){highp vec2 d=q-e.zw;highp float n=dot(e.xy,e.xy);d=vec2(e.x*d.x+e.y*d.y,e.x*d.y-e.y*d.x)/n;float h=v>.5?smoothstep(.95,1.03,length((d-vec2(283.,153.))/vec2(77.,105.))):1.;gl_FragColor=texture2D(f,t)*(t.x>=k.x&&t.x<=k.y?h:0.);}",
@@ -55,11 +56,19 @@ function peintre(toile) {
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  const pr = programme(PEINTRE.points, PEINTRE.couleurs), place = gl.getUniformLocation(pr, "c"), film = texture(), images = new Map();
-  let pa, u;
-  const peindre = (v, cadre) => {
-    gl.useProgram(pr); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, film);
-    verser(gl, v);
+  const pr = programme(PEINTRE.points, PEINTRE.couleurs), [place, melange, avant] = ["c", "n", "g"].map((n) => gl.getUniformLocation(pr, n)), films = [texture()], images = new Map();
+  let pa, u, versees = 0;
+  /* part : où on en est entre l'image d'avant et celle-ci, de 0 à 1. neuve : le film a donné une nouvelle image. */
+  const peindre = (v, cadre, part, neuve = true) => {
+    gl.useProgram(pr); gl.disable(gl.BLEND);
+    if (neuve || !versees) {
+      if (part != null) { films.unshift(films[1] ?? texture()); films.length = 2; }
+      gl.bindTexture(gl.TEXTURE_2D, films[0]); verser(gl, v); versees++;
+    }
+    if (part == null || versees < 2) part = 1;
+    if (films[1]) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, films[1]); gl.uniform1i(avant, 1); gl.activeTexture(gl.TEXTURE0); }
+    gl.bindTexture(gl.TEXTURE_2D, films[0]);
+    gl.uniform1f(melange, part);
     gl.uniform4f(place, ...cadre);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
@@ -161,7 +170,7 @@ function projecteur(nom, { boucle = true, rythme = 1, programme } = {}) {
   const bobines = {};
   let v, tour = 0, tourne = false, vuA = 0, essais = 0;
   toile.className = "film"; toile.setAttribute("aria-hidden", "true");
-  const visible = () => toile.isConnected && !toile.loin && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
+  const visible = () => toile.isConnected && !toile.loin && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest("#feuilles"));
   function peindre() {
     if (!peindreAtelier) {
       const a = atelier = Object.assign(document.createElement("canvas"), { width: ATELIER.l, height: ATELIER.h });
@@ -236,14 +245,18 @@ new MutationObserver(poserFilms).observe(document.body, { childList: true, subtr
 document.addEventListener("visibilitychange", () => { if (!document.hidden) poserFilms(); });
 
 const REPOS = ["jambe", "allonge"];
+/* Il est tranquille : il balance sa jambe, bouge la tête et les bras de temps en temps, et se redresse rarement. Le tout sans se presser. */
+const RYTHME = { banane: 1 }, AU_CALME = .82;
+const DELAIS = { geste: [35e3, 6e4], assis: [12e4, 2e5] };
 /* Allongé, il tourne la tête de côté : un chapeau ou des lunettes ne suivraient pas. Il reste alors à balancer sa jambe. */
 const coiffe = () => tenue().some((id) => id !== "tatouage" && id !== "chaine");
-const auRepos = (n) => coiffe() ? "jambe" : REPOS[n % REPOS.length];
 const chimp = (() => {
   const neuve = () => { const t = document.createElement("canvas"); t.width = SCENE.l; t.height = SCENE.h; t.setAttribute("aria-hidden", "true"); return t; };
   const lecteurs = {};
   let toile = neuve(), actif = null, vuA = 0, essais = 0;
-  let gl, etat = REPOS[0], suite = [], tours = 0, prevus = 1, boucle = 0, montre = false, fixe = false;
+  let gl, etat = REPOS[0], suite = [], boucle = 0, montre = false;
+  const plusTard = (quoi) => performance.now() + DELAIS[quoi][0] + Math.random() * (DELAIS[quoi][1] - DELAIS[quoi][0]);
+  let gesteA = plusTard("geste"), assisA = plusTard("assis");
 
   function preparer() {
     if (gl) return gl;
@@ -254,11 +267,11 @@ const chimp = (() => {
     return gl = peintre(t);
   }
   const lecteur = (nom) => lecteurs[nom] ??= ouvrirFilm(nom).then((v) => { v.onended = () => { if (etat === nom) enchainer(); }; return v; }).catch((e) => { delete lecteurs[nom]; throw e; });
-  function peindre(v, nom, temps) {
+  function peindre(v, nom, temps, part, neuve) {
     if (!preparer() || v.readyState < 2) return;
     const [x, y, l, h] = FILMS[nom].cadre;
     const porte = parure(nom, temps);
-    gl(v, [(x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2]);
+    gl(v, [(x - SCENE.x) / SCENE.l * 2 - 1, 1 - (y + h - SCENE.y) / SCENE.h * 2, l / SCENE.l * 2, h / SCENE.h * 2], part, neuve);
     for (const p of porte) gl.poser(...p);
     vuA = performance.now(); essais = 0;
     if (!montre) { montre = true; toile.classList.add("vu"); }
@@ -279,8 +292,8 @@ const chimp = (() => {
     return l;
   }
   /* Il est sur le bandeau de l'accueil, ou sur la carte de la fête quand une séance vient d'être validée */
-  const visible = () => toile.isConnected && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest(".feuille"));
-  async function jouer(nom, vitesse = 1) {
+  const visible = () => toile.isConnected && !document.hidden && !calme.matches && !(feuilles.length && !toile.closest("#feuilles"));
+  async function jouer(nom) {
     const n = ++boucle;
     try {
       const v = await lecteur(nom);
@@ -290,32 +303,39 @@ const chimp = (() => {
       if (actif && actif !== v) { actif.voulu = false; actif.pause(); }
       actif = v;
       if (v.ended || v.currentTime >= v.duration - .05) v.currentTime = 0;
-      v.voulu = true; v.defaultPlaybackRate = v.playbackRate = vitesse;
+      v.voulu = true; v.defaultPlaybackRate = v.playbackRate = RYTHME[nom] ?? AU_CALME;
       await v.play();
-      let dernier = -1;
-      const suivante = () => {
+      /* L'horloge avance avec l'écran, et on montre le film avec une image de retard pour toujours avoir de quoi mélanger */
+      let a = -1, b = -1, horloge = 0, avant = 0;
+      const suivante = (quand) => {
         if (n !== boucle) return;
         if (!visible()) { v.voulu = false; v.pause(); return; }
-        const t = instant(v);
-        if (t !== dernier && !v.seeking) { dernier = t; peindre(v, nom, t); }
+        const t = instant(v), neuve = t !== b && !v.seeking;
+        horloge += avant && quand ? Math.min(.1, (quand - avant) / 1000) * v.playbackRate : 0; avant = quand;
+        if (neuve) { a = b < 0 || t < b || t - b > .2 ? t : b; b = t; }
+        const ecart = b - horloge;
+        horloge += Math.abs(ecart) > .08 ? ecart : ecart * .06;
+        /* Une bobine sait exactement où elle en est. Pour une vidéo, l'horloge suit les images d'une demi-image en moyenne. */
+        const part = b > a ? Math.max(0, Math.min(1, v instanceof Bobine ? (v.t - b) / (b - a) : (horloge - b) / (b - a) + .5)) : 1;
+        if (b >= 0) peindre(v, nom, a + (b - a) * part, part, neuve);
         requestAnimationFrame(suivante);
       };
       suivante();
     } catch (e) { noter(e); if (n === boucle && e?.name !== "NotAllowedError" && nom !== "allonge") { suite = []; etat = "allonge"; jouer("allonge"); } }
   }
-  /* Un film se termine : la suite prévue, ou encore un tour allongé, ou il se redresse */
+  /* Un film se termine : la suite prévue, ou encore un tour allongé, ou de temps en temps il bouge */
   function enchainer() {
-    /* Une pause : il garde la pose et fixe celui qui l'a embêté */
-    if (typeof suite[0] === "number") { const n = boucle; fixe = true; return setTimeout(() => { fixe = false; if (n === boucle) enchainer(); }, suite.shift()); }
+    const t = performance.now();
     if (suite.length) return jouer(suite.shift());
-    if (!REPOS.includes(etat)) { tours = 0; prevus = 1 + Math.floor(Math.random() * 2); return jouer(REPOS[0]); }
+    if (!REPOS.includes(etat)) return jouer("jambe");
     /* Il s'étire la tête en arrière : ses lunettes ou son chapeau ne suivraient pas, il s'en passe */
-    if (++tours >= prevus && !$("#bulle")) { suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
-    jouer(auRepos(tours));
+    if (t > assisA && !$("#bulle")) { assisA = plusTard("assis"); gesteA = plusTard("geste"); suite = coiffe() ? ["recouche"] : ["etire", "recouche"]; return jouer("assoit"); }
+    if (t > gesteA && !coiffe()) { gesteA = plusTard("geste"); return jouer("allonge"); }
+    jouer("jambe");
   }
   /* Même surveillance que pour les autres singes */
   veilles.push(() => {
-    if (!visible() || !actif || refuse || fixe) { vuA = performance.now(); return; }
+    if (!visible() || !actif || refuse) { vuA = performance.now(); return; }
     if (performance.now() - vuA < FIGE) return;
     vuA = performance.now();
     if (actif.ended) return enchainer();
@@ -332,9 +352,7 @@ const chimp = (() => {
     etat: () => etat,
     /* Vrai si la banane part tout de suite */
     /* Avec sa chaîne, il ne mange pas : la banane passerait derrière */
-    banane() { if (!REPOS.includes(etat) || tenue().some((id) => id === "tatouage" || id === "chaine") || calme.matches || !montre) return false; suite = []; tours = 0; jouer("banane"); return true; },
+    banane() { if (!REPOS.includes(etat) || tenue().some((id) => id === "tatouage" || id === "chaine") || calme.matches || !montre) return false; suite = []; jouer("banane"); return true; },
     montrer(nom, ...apres) { suite = apres; jouer(nom); },
-    /* Trop touché : il se redresse d'un coup, te fixe, puis se recouche */
-    fixer() { suite = [5200, "recouche"]; tours = 0; jouer("assoit", 1.7); },
   };
 })();

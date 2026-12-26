@@ -58,6 +58,7 @@ function ecrire(ops) {
 }
 
 async function enregistrer(ops, reessayer) {
+  if (D.exemple) return true; // la démo ne laisse aucune trace
   try {
     if (!base) base = await ouvrirBase();
     await new Promise((ok, non) => {

@@ -138,20 +138,19 @@ const majSemaine = () => {
   if (corps) { $("#muscles7 .corps-singe").replaceWith(corps); corps.getBoundingClientRect(); chauffer(corps, chaleurJour(jourVu), null, CHAUD); }
 };
 /* L'accueil ne défile jamais : le gorille prend toute la hauteur qui reste, et on resserre le reste s'il devient trop petit */
-function ajuster() {
-  const s = $("#semaine"), page = document.documentElement;
+function ajuster(s = $("#semaine"), depasse = () => document.documentElement.scrollHeight - innerHeight) {
   if (!s) return;
   const max = Math.min(260, (Math.min(innerWidth, 480) - 168) / LARGEUR_CORPS);
   for (const serre of [0, 1, 2]) {
     s.dataset.serre = serre; s.style.setProperty("--gorille", "600px");
-    const h = 600 - (page.scrollHeight - innerHeight);
+    const h = 600 - depasse();
     s.style.setProperty("--gorille", Math.max(70, Math.min(max, h)) + "px");
     if (h >= [150, 104, 0][serre]) return;
   }
 }
 const LARGEUR_CORPS = CORPS.face.ratio + CORPS.dos.ratio;
-addEventListener("resize", ajuster);
-document.fonts?.ready.then(ajuster);
+addEventListener("resize", () => ajuster());
+document.fonts?.ready.then(() => ajuster());
 /* On change de semaine en glissant le doigt sur les jours */
 function changerSemaine(sens) {
   semaineVue = plusJours(semaineVue, 7 * sens);
@@ -193,11 +192,3 @@ function musclesHtml() {
 }
 ACTIONS.muscles7 = () => { periode = "semaine"; regler1("semaineStats", "glissante"); aller("stats"); };
 
-function lancerBanane() {
-  if (calme.matches) return;
-  const a = $("#chimp").getBoundingClientRect(), b = $("#compte").getBoundingClientRect(), v = document.createElement("img");
-  v.src = "images/banane.webp"; v.className = "vol"; v.style.left = a.left + a.width * .62 + "px"; v.style.top = a.top + a.height * .5 + "px";
-  document.body.append(v);
-  const x = b.left - a.left - a.width * .62 + 4, y = b.top - a.top - a.height * .5 + 4;
-  v.animate([{ transform: "none" }, { transform: `translate(${x * .5}px,${y - 44}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${x}px,${y}px) rotate(360deg)` }], { duration: 650, easing: "ease-in-out" }).onfinish = () => { v.remove(); $("#compte")?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], 350); };
-}
