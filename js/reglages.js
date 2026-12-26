@@ -27,6 +27,7 @@ ECRANS.reglages = () => {
   return `${tete("Paramètres")}
     ${installee() || window.APERCU ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<p>Elle aura son icône sur ton téléphone et marchera sans réseau.</p><button class="grand" data-a="installer">Installer sur ce téléphone</button>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil ».</p><p>Sur un Xiaomi, si l'icône n'apparaît pas, va dans les paramètres du téléphone, ouvre les autorisations de Chrome et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
     <section class="carte bloc"><h2>Couleurs</h2><div class="ambiances">${Object.entries(AMBIANCES).map(([id, nom]) => `<button data-a="couleur" data-v="${id}" aria-pressed="${document.documentElement.dataset.couleur === id}"><span data-couleur="${id}"><i></i><i></i><i></i></span>${nom}</button>`).join("")}</div></section>
+    <section class="carte bloc"><h2>En bas de l'accueil</h2><p>Les questions de l'orang-outan, la courbe de tes exercices, ou rien du tout.</p>${choixBas()}</section>
     <section class="carte bloc"><h2>Tes données</h2><p>Tes données sont seulement sur ce téléphone. Avant d'en changer, enregistre une sauvegarde et envoie-la-toi par mail, par exemple.</p>
       ${der ? `<p class="explique">Dernière sauvegarde : ${quandCourt(der)}.</p>` : ""}
       <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>

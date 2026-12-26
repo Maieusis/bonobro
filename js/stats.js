@@ -140,13 +140,17 @@ function tuiles(dans, faites, battus) {
     <div class="tuile"><p>Séances</p><b>${dans.length}</b>${mieux((l) => l.length)}</div><div class="tuile"><p>Records</p><b>${records(dans)}</b>${mieux(records)}</div><div class="tuile"><p>D'affilée</p><b>${suite}</b><small>${suite > 1 ? "semaines" : "semaine"}</small></div></div>`;
 }
 
-/* Ses exercices, du plus pratiqué au moins pratiqué, avec leur évolution sur la période */
-function sectionProgres(dans) {
+/* Ses exercices, du plus pratiqué au moins pratiqué, avec leur évolution. L'accueil s'en sert aussi. */
+function exosSuivis(dans) {
   const n = {};
   for (const s of dans) for (const id of new Set(lignesFaites(s).map((l) => l.exo))) n[id] = (n[id] || 0) + 1;
-  const l = Object.keys(n).map((id) => ({ e: exo(id), pts: courbeDe(id, dans, D.exos) })).filter((x) => x.pts.length > 1).sort((a, b) => n[b.e.id] - n[a.e.id]).slice(0, 12);
+  return Object.keys(n).map((id) => ({ e: exo(id), pts: courbeDe(id, dans, D.exos) })).filter((x) => x.pts.length > 1).sort((a, b) => n[b.e.id] - n[a.e.id]).slice(0, 12);
+}
+const uniteCourte = (e) => SUIVI[e.mesure][1].replace("répétitions", "rép."), gagne = (pts) => Math.round((pts.at(-1).y - pts[0].y) * 100) / 100;
+function sectionProgres(dans) {
+  const l = exosSuivis(dans);
   if (!l.length) return "";
-  return `<h2 class="sous-titre">Tes progrès</h2><p class="explique sous-explique">Touche un exercice pour voir toute sa courbe.</p><div class="carrousel">${l.map(({ e, pts }) => { const d = Math.round((pts.at(-1).y - pts[0].y) * 100) / 100, u = SUIVI[e.mesure][1].replace("répétitions", "rép."); return `<button data-a="aller" data-v="exo-${net(e.id)}"><i class="ouvrir">${icone("plus")}</i><span>${net(e.nom)}</span><p><b>${nombre(pts.at(-1).y)}</b> ${u}${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</p>${aire(pts.map((p) => p.y))}</button>`; }).join("")}</div>`;
+  return `<h2 class="sous-titre">Tes progrès</h2><p class="explique sous-explique">Touche un exercice pour voir toute sa courbe.</p><div class="carrousel">${l.map(({ e, pts }) => { const d = gagne(pts), u = uniteCourte(e); return `<button data-a="aller" data-v="exo-${net(e.id)}"><i class="ouvrir">${icone("plus")}</i><span>${net(e.nom)}</span><p><b>${nombre(pts.at(-1).y)}</b> ${u}${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</p>${aire(pts.map((p) => p.y))}</button>`; }).join("")}</div>`;
 }
 function aire(v) {
   const L = 168, H = 62, a = Math.min(...v), b = Math.max(...v), p = v.map((y, i) => `${(i * (L - 10) / (v.length - 1)).toFixed(1)},${(H - 14 - (y - a) / (b - a || 1) * (H - 24)).toFixed(1)}`);

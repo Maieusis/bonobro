@@ -24,7 +24,7 @@ function semaineHtml() {
       return `<button class="jour ${e || ""} ${d === j ? "auj" : ""} ${noms.length > 1 ? "deux-noms" : ""}" data-a="jourVu" data-v="${d}" aria-pressed="${d === jourVu}" aria-label="${dateLongue(d)}, ${net(dit)}">${dessin}<span>${noms.map(net).join("<br>")}</span><small>${n} <b>${+d.slice(8)}</b></small>${l.length > 1 ? `<em>${l.length}</em>` : ""}</button>`;
     }).join("")}</div>
     ${musclesHtml()}
-    ${questionHtml()}`;
+    ${basHtml()}`;
 }
 
 /* Les parties du corps qu'on suit sur l'accueil. Les abdos et le cardio se travaillent quand on veut, il n'en parle pas. */
@@ -101,10 +101,26 @@ ACTIONS.passerQuestion = (b) => {
 };
 ACTIONS.reflechir = () => {
   const q = questionDuMoment(), scene = `<div class="loge question-ouverte">${vivant("orang")}<h3>${sansCoupure(enonce(q))}</h3></div>`;
-  if (q.length === 2) return ouvrirFeuille(() => `${enteteFeuille("Question très sérieuse")}${scene}<p class="reponse">${texteNet(q[1])}</p>`, { titre: "Question très sérieuse" });
+  if (q.length === 2) return ouvrirFeuille(() => `${enteteFeuille("Question très sérieuse")}${scene}<p class="reponse">${texteNet(q[1])}</p>${enleverQuestions}`, { titre: "Question très sérieuse" });
   const [theme, , idee, suite, auteur, oeuvre] = q;
-  ouvrirFeuille(() => `${enteteFeuille(theme)}${scene}<div class="reflexion"><p>${texteNet(idee)}</p><p>${texteNet(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>`, { titre: theme });
+  ouvrirFeuille(() => `${enteteFeuille(theme)}${scene}<div class="reflexion"><p>${texteNet(idee)}</p><p>${texteNet(suite)}</p></div><p class="penseur"><b>${net(auteur)}</b>${net(oeuvre)}</p>${enleverQuestions}`, { titre: theme });
 };
+/* Le bas de l'accueil, au choix : les questions, la courbe d'un exercice, ou rien et le gorille prend la place */
+const BAS_ACCUEIL = { questions: "Questions", progres: "Progrès", rien: "Rien" };
+const basHtml = () => ({ progres: progresHtml, rien: () => "" }[reglage("basAccueil", "questions")] || questionHtml)();
+let progresVu = 0;
+function progresHtml() {
+  const faites = toutesSeances().filter(estFaite), recentes = exosSuivis(faites.filter((s) => s.date > plusJours(aujourdhui(), -90))), l = recentes.length ? recentes : exosSuivis(faites);
+  if (!l.length) return `<div class="carte" id="progres-accueil"><p>Fais deux fois le même exercice, et ta courbe s'affichera ici.</p></div>`;
+  const { e, pts } = l[progresVu % l.length], d = gagne(pts);
+  return `<div class="carte" id="progres-accueil"><button class="sa-courbe" data-a="aller" data-v="exo-${net(e.id)}"><span>${net(e.nom)}<b>${nombre(pts.at(-1).y)} <small>${uniteCourte(e)}</small>${d > 0 ? `<em>+${nombre(d)}</em>` : ""}</b></span>${aire(pts.map((p) => p.y))}</button>${l.length > 1 ? `<button class="autre-question" data-a="autreProgres" aria-label="Un autre exercice">${icone("hasard")}</button>` : ""}</div>`;
+}
+ACTIONS.autreProgres = () => { progresVu++; $("#progres-accueil").outerHTML = progresHtml(); };
+const choixBas = () => `<div class="bascule" role="group" aria-label="En bas de l'accueil">${Object.entries(BAS_ACCUEIL).map(([id, nom]) => `<button data-a="basAccueil" data-v="${id}" aria-pressed="${reglage("basAccueil", "questions") === id}">${nom}</button>`).join("")}</div>`;
+ACTIONS.basAccueil = (b) => { regler1("basAccueil", b.dataset.v); for (const x of b.parentNode.children) x.setAttribute("aria-pressed", x === b); };
+/* Depuis une question : l'enlever sans passer par les paramètres */
+const enleverQuestions = `<button class="lien enlever" data-a="enleverQuestions">Remplacer les questions par mes progrès</button>`;
+ACTIONS.enleverQuestions = async () => { await regler1("basAccueil", "progres"); fermerFeuille(); dessiner(); dire("Tu peux les remettre dans les paramètres."); };
 ACTIONS.pasFaite = (b) => { regler1("pasFaite", b.dataset.v); majSemaine(); };
 ACTIONS.refaireAujourdhui = (b) => ouvrirSeance(modeles()[b.dataset.v], aujourdhui());
 /* Un autre jour est choisi : ce qu'il y a eu ou ce qui est prévu, dans la même forme que le conseil pour que rien ne bouge */
