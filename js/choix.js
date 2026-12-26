@@ -62,7 +62,7 @@ function chiffresComplets(id, vals) {
 }
 function rangCompris(x, i) {
   const id = exoCompris(x);
-  if (!id) return `<li class="rang-exo"><button class="choix inconnu" data-a="creerCompris" data-v="${i}"><span class="vignette petite">?</span><span><b>${net(majuscule(x.dit))}</b><small>Je ne le connais pas encore</small></span><u>Créer</u></button></li>`;
+  if (!id) return `<li class="rang-exo"><button class="choix inconnu" data-a="creerCompris" data-v="${i}"><span class="vignette petite">?</span><span><b>${net(majuscule(x.dit))}</b><small>Celui-là je le connais pas encore</small></span><u>Créer</u></button></li>`;
   const deja = choix.deja.has(id), pris = !choix.refus.has(x.dit), v = choix.avecChiffres && chiffresComplets(id, x.vals), autres = [x.id, ...x.autres].filter((a) => a !== id);
   return `<li class="rang-exo compris"><button class="choix" data-a="cocherCompris" data-v="${i}" ${deja ? "disabled" : ""} aria-pressed="${pris}">${vignetteHtml(musclesDe([id]), true)}<span><b>${net(exo(id).nom)}</b><small>${deja ? "Déjà dans ta séance" : net(v ? resume(v, exo(id).mesure) : derniereFois(exo(id)))}</small></span><em>${pris || deja ? icone("coche") : ""}</em></button>
     ${x.autres.length && !deja && pris ? `<div class="puces hesite"><span>Ou plutôt</span>${autres.map((a) => `<button class="puce" data-a="plutot" data-i="${i}" data-v="${net(a)}">${net(exo(a).nom)}</button>`).join("")}</div>` : ""}</li>`;
@@ -87,7 +87,7 @@ function listeChoix() {
     return `<li class="rang-exo"><button class="choix" data-a="prendre" data-v="${net(e.id)}" ${deja ? "disabled" : ""} aria-pressed="${i >= 0}">${vignetteHtml(musclesDe([e.id]), true)}<em>${deja ? icone("coche") : i >= 0 ? i + 1 : icone(choix.un ? "echanger" : "plus")}</em><span><b>${net(e.nom)}</b><small>${deja ? "Déjà dans ta séance" : net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`;
   };
   const conseil = !q && !groupe && !choix.un && !reglage("aEcrit", false) ? `<p class="conseil">${icone("crayon")}<span>Tu peux écrire toute ta séance d'un coup, ou la dicter avec le micro de ton clavier : <b>dc 80, tractions, curl 25</b></span></p>` : "";
-  return conseil + (sectionsExos(q, groupe, rendre) || `<p class="vide-texte">Aucun exercice ne porte ce nom.</p>`)
+  return conseil + (sectionsExos(q, groupe, rendre) || `<p class="vide-texte">J'ai rien trouvé avec ce nom.</p>`)
     + `<button class="ajouter" data-a="creerExo">${icone("plus")} ${q ? `Créer « ${net(q)} »` : "Créer un exercice"}</button>`;
 }
 const piedChoix = () => { const n = choix.pris.length + gardes().length; return n ? `<button class="grand" data-a="finChoix">${choix.bouton} <small>${pluriel(n, "exercice")}</small></button>` : ""; };
@@ -166,7 +166,7 @@ const majMesures = () => { $("#pas-exo", fiche.feuille.el).hidden = !["charge", 
 ACTIONS.garderExo = async () => {
   const { e } = fiche;
   e.nom = e.nom.trim();
-  if (!e.nom) { $("#nom-exo").focus(); return dire("Il lui faut juste un nom."); }
+  if (!e.nom) { $("#nom-exo").focus(); return dire("Donne-lui juste un nom."); }
   if (!e.principaux.length) return dire("Choisis au moins un muscle principal.");
   await garder("exercices", e);
   fiche.resultat = e;

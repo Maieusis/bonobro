@@ -150,7 +150,9 @@ const SCENES = {
     toile.getAnimations().forEach((x) => x.cancel());
   },
 };
-const peutJouer = () => !enScene && !calme.matches && !document.hidden && !feuilles.length && document.body.classList.contains("avec-onglets") && reglage("gorilles", true);
+/* Jamais sur l'accueil, où il y a déjà assez de monde qui bouge */
+const peutJouer = () => !enScene && adresse()[0] !== "accueil" && !calme.matches && !document.hidden && !feuilles.length && document.body.classList.contains("avec-onglets") && reglage("gorilles", true);
+addEventListener("hashchange", () => { $("#piste").hidden = adresse()[0] === "accueil"; });
 async function jouerScene(nom, ...suite) {
   if (!peutJouer()) return;
   enScene = true;
@@ -158,7 +160,7 @@ async function jouerScene(nom, ...suite) {
   try { await SCENES[derniereScene]($("#piste").clientWidth, ...suite); }
   finally { $("#piste").innerHTML = ""; enScene = false; }
 }
-/* La première juste après l'ouverture, puis quelques secondes de calme entre deux. S'il touche l'écran, on attend qu'il ait fini. */
+/* Quelques secondes après l'ouverture, puis quelques secondes de calme entre deux. S'il touche l'écran, on attend qu'il ait fini. */
 (async () => {
   for (let attente = 3500; ; attente = 5000 + Math.random() * 5000) {
     await dormir(attente);

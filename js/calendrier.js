@@ -112,7 +112,7 @@ ACTIONS.recopier = async () => {
   await new Promise((ok) => f.apres.push(ok));
   if (!oui) return;
   const nouvelles = copiesDeSemaine(lundi, n);
-  if (!nouvelles.length) return dire("Tous ces jours sont déjà pris ou déjà passés.");
+  if (!nouvelles.length) return dire("Ces jours-là sont déjà pris, ou déjà passés.");
   await ecrire(nouvelles.map((s) => ["seances", "put", s]));
   dessiner();
   dire(nouvelles.length > 1 ? `${nouvelles.length} séances ajoutées.` : "Une séance ajoutée.", () => ecrire(nouvelles.map((s) => ["seances", "delete", s.id])));

@@ -62,7 +62,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && jourAffiche !== aujourdhui() && !feuilles.length) { jourAffiche = aujourdhui(); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; dessiner(); }
 });
 if (canal) canal.onmessage = async () => { await charger(); colorer(); if (!feuilles.length && document.activeElement?.tagName !== "INPUT") dessiner(); };
-addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas pu enregistrer, vérifie qu'il reste de la place."));
+addEventListener("ecriture-ratee", () => dire("Attention, ça s'est pas enregistré. Regarde s'il te reste de la place sur ton téléphone."));
 
 (async () => {
   history.replaceState({}, "");
@@ -78,6 +78,8 @@ addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas
   navigator.storage?.persist?.()?.catch?.(() => {});
   if ("serviceWorker" in navigator && !window.APERCU) {
     try {
+      /* Au tout premier lancement, le film du cadeau se charge d'abord, et le reste de l'appli après */
+      for (let i = 0; i < 40 && etape === "paquet" && !$(".petits .vu"); i++) await new Promise((ok) => setTimeout(ok, 250));
       const deja = !!navigator.serviceWorker.controller;
       const r = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
       const rafraichir = () => r.active?.postMessage("rafraichir");

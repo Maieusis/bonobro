@@ -38,7 +38,7 @@ ACTIONS.commencer = async () => {
   navigator.vibrate?.(20);
   await garder("seances", s);
   dessiner(); scrollTo(0, 0);
-  dire("Bonne séance. Valide-la quand tu as fini.", async () => { delete s.debut; await garder("seances", s); });
+  dire("Bonne séance. Valide-la quand t'as fini.", async () => { delete s.debut; await garder("seances", s); });
 };
 const tete = (titre, sous, droite = "") => `<header class="tete"><button class="rond" data-a="retour" aria-label="Retour">${icone("retour")}</button><div><h1>${net(titre)}</h1>${sous ? `<p>${sous}</p>` : ""}</div>${droite}</header>`;
 const poidsCourt = (kg) => kg < 1000 ? `${nombre(Math.round(kg))} kg` : `${nombre(Math.round(kg / 100) / 10)} t`;
@@ -172,7 +172,7 @@ function demander(titre, texte, choix) {
 SAISIES.dateSeance = async (i) => {
   const s = seanceCourante(), avant = s.date, v = i.value;
   if (!v || v === avant) return;
-  if (s.validee && v > aujourdhui()) { i.value = avant; return dire("Une séance déjà faite ne peut pas passer dans le futur."); }
+  if (s.validee && v > aujourdhui()) { i.value = avant; return dire("Celle-là tu l'as déjà faite, tu peux pas la mettre dans le futur."); }
   s.date = v;
   await garder("seances", s);
   if (feuilles.length) await fermerFeuille();

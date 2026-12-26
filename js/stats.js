@@ -12,7 +12,7 @@ const seancesPeriode = () => faitesTriees().filter((s) => s.date >= bornes(perio
 
 ECRANS.stats = () => {
   const faites = faitesTriees();
-  if (!faites.length) return `<section class="vide-page">${corpsHtml({})}<h1>Ton corps, au repos</h1><p>Après ta première séance, les muscles que tu as travaillés s'allumeront ici.</p><button class="grand" data-a="preparer">Créer ma première séance</button></section>`;
+  if (!faites.length) return `<section class="vide-page">${corpsHtml({})}<h1>Ton corps, au repos</h1><p>Fais ta première séance, et tu verras ici les muscles que t'as bossés.</p><button class="grand" data-a="preparer">Créer ma première séance</button></section>`;
   const dans = seancesPeriode(), { meilleurs, battus } = relireRecords(toutesSeances(), D.exos);
   if (muscleVu && !repartition(dans, D.exos).muscles[muscleVu]) muscleVu = null;
   return `${bascule(PERIODES, periode, "periode", "Période")}${periode === "semaine" ? `<div class="deux-semaines">${bascule(SEMAINES, depuisLundi() ? "lundi" : "glissante", "semaineStats", "Quelle semaine")}</div>` : ""}
