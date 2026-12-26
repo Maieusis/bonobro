@@ -1,21 +1,43 @@
 /* Sauvegarde, installation, et le reste. */
 let invitation = null;
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invitation = e; if (["accueil", "reglages"].includes(adresse()[0]) && !feuilles.length) dessiner(); });
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invitation = e; if (["reglages"].includes(adresse()[0]) && !feuilles.length) dessiner(); });
 addEventListener("appinstalled", () => { invitation = null; if (!feuilles.length) dessiner(); dire("L'appli est installée."); });
 const installee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 
-boutonsHaut = () => `<span class="actions-haut">${invitation ? `<button class="puce" data-a="installer">Installer</button>` : ""}<button class="rond" data-a="aller" data-v="reglages" aria-label="Réglages et sauvegarde">${icone("reglages")}</button></span>`;
 ACTIONS.installer = async () => { const i = invitation; invitation = null; await i?.prompt(); dessiner(); };
 
+const interrupteur = (id, titre, sous, defaut) => `<label class="inter"><span><b>${titre}</b><small>${sous}</small></span><input type="checkbox" role="switch" data-s="interrupteur" data-v="${id}" ${reglage(id, defaut) ? "checked" : ""}></label>`;
+SAISIES.interrupteur = (i) => { regler1(i.dataset.v, i.checked); if (i.dataset.v === "ecran") veiller(); if (i.dataset.v === "animations") colorer(); if (i.dataset.v === "gorilles" && i.checked) setTimeout(() => jouerScene("course"), 400); if (i.dataset.v === "cris" && i.checked) crier("chimpanze"); };
+
+/* Les couleurs. Le téléphone en garde aussi une copie dans localStorage, lue avant le premier affichage (index.html). */
+const AMBIANCES = { foret: "Forêt", ivoire: "Ivoire", prune: "Prune" };
+function colorer() {
+  const c = reglage("couleur", "foret"), r = document.documentElement;
+  r.dataset.couleur = Object.hasOwn(AMBIANCES, c) ? c : "foret";
+  r.classList.toggle("calme", calme.matches);
+  try { localStorage.setItem("couleur", r.dataset.couleur); } catch { /* sans copie, la couleur arrive juste un instant plus tard */ }
+  colorerBarre();
+}
+/* La barre du téléphone, tout en haut, prend la couleur du haut de l'écran */
+function colorerBarre() { $("meta[name=theme-color]").content = getComputedStyle(document.documentElement).getPropertyValue($(".decor") ? "--ciel" : "--fond").trim(); }
+ACTIONS.couleur = (b) => { regler1("couleur", b.dataset.v); colorer(); for (const x of document.querySelectorAll(".ambiances button")) x.setAttribute("aria-pressed", x === b); };
+
 ECRANS.reglages = () => {
-  const caches = [...D.exos.values()].filter((e) => e.masque).length;
-  return `<header class="tete"><button class="rond" data-a="retour" aria-label="Retour">${icone("retour")}</button><div><h1>Réglages</h1></div></header>
-    <section class="carte bloc"><h2>Tes données</h2><p>Tout est gardé sur ce téléphone, et nulle part ailleurs. Avant de changer de téléphone, enregistre une sauvegarde et envoie-la quelque part où tu la retrouveras.</p>
-      <button class="grand" data-a="sauver">Enregistrer une sauvegarde</button>
-      ${partageable() ? `<button class="grand doux" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
+  const caches = [...D.exos.values()].filter((e) => e.masque).length, der = reglage("sauvegarde", null);
+  return `${tete("Paramètres")}
+    ${installee() || window.APERCU ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<p>Elle aura son icône sur ton téléphone et marchera sans réseau.</p><button class="grand" data-a="installer">Installer sur ce téléphone</button>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil ».</p><p>Sur un Xiaomi, si l'icône n'apparaît pas, va dans les paramètres du téléphone, ouvre les autorisations de Chrome et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
+    <section class="carte bloc"><h2>Couleurs</h2><div class="ambiances">${Object.entries(AMBIANCES).map(([id, nom]) => `<button data-a="couleur" data-v="${id}" aria-pressed="${document.documentElement.dataset.couleur === id}"><span data-couleur="${id}"><i></i><i></i><i></i></span>${nom}</button>`).join("")}</div></section>
+    <section class="carte bloc"><h2>En bas de l'accueil</h2><p>Les questions de l'orang-outan, la courbe de tes exercices, ou rien du tout.</p>${choixBas()}</section>
+    <section class="carte bloc"><h2>Tes données</h2><p>Tes données sont seulement sur ce téléphone. Avant d'en changer, enregistre une sauvegarde et envoie-la-toi par mail, par exemple.</p>
+      ${der ? `<p class="explique">Dernière sauvegarde : ${quandCourt(der)}.</p>` : ""}
+      <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>
+      ${partageable() ? `<button class="lien" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
       <label class="lien">Récupérer une sauvegarde<input id="fichier" type="file" accept=".json,.txt,application/json,text/plain" class="cache"></label></section>
-    ${installee() || window.MANIFESTE_INTEGRE ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<button class="grand" data-a="installer">Installer sur ce téléphone</button>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil » ou « Installer l'application ».</p><p>Si l'icône n'apparaît pas sur un Xiaomi, va dans les paramètres du téléphone, ouvre les autorisations de Chrome, et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
-    ${caches ? `<section class="carte bloc"><h2>Exercices supprimés</h2><button class="grand doux" data-a="remettreExos">Remettre ${caches >= 2 ? `les ${caches} exercices` : "l'exercice"} dans la liste</button></section>` : ""}`;
+    <section class="carte bloc"><h2>L'appli</h2>${interrupteur("gorilles", "Les bébés gorilles", "Ils passent de temps en temps, jamais pendant une séance", true)}${interrupteur("animations", "Les animations", "Les singes bougent et l'appli aussi", true)}${interrupteur("cris", "Les cris", "Quand tu valides une séance, et plus fort pour un record", true)}${interrupteur("ecran", "Garder l'écran allumé", "Seulement pendant une séance", false)}
+      <button class="lien" data-a="profil">Modifier mon poids et mon âge</button>
+      <button class="lien" data-a="revoirIntro">Revoir l'introduction et le guide</button>
+      ${caches ? `<button class="lien" data-a="remettreExos">Remettre ${caches >= 2 ? `les ${caches} exercices retirés` : "l'exercice retiré"} dans la liste</button>` : ""}
+      ${window.APERCU ? `<button class="lien" data-a="exemple">Remplir avec des données d'exemple</button><button class="lien danger" data-a="toutVider">Repartir de zéro</button>` : ""}</section>`;
 };
 ACTIONS.remettreExos = async () => { await ecrire([...D.exos.values()].filter((e) => e.masque).map((e) => ["exercices", "put", { ...e, masque: false }])); dessiner(); dire("Ils sont de retour dans la liste."); };
 
@@ -31,12 +53,13 @@ ACTIONS.sauver = () => {
   a.href = URL.createObjectURL(new Blob([contenuSauvegarde()], { type: "application/json" }));
   a.download = nomFichier("json");
   a.click();
+  regler1("sauvegarde", aujourdhui());
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  dire(window.MANIFESTE_INTEGRE ? "Dans cette version d'essai, l'enregistrement du fichier est bloqué." : "La sauvegarde est dans tes téléchargements.");
+  dire(window.APERCU ? "Dans cette version d'essai, l'enregistrement du fichier est bloqué." : "La sauvegarde est dans tes téléchargements.");
 };
 ACTIONS.envoyer = async () => {
-  try { await navigator.share({ files: [new File([contenuSauvegarde()], nomFichier("txt"), { type: "text/plain" })] }); }
-  catch (e) { if (e.name !== "AbortError") dire("L'envoi n'a pas marché. Enregistre plutôt le fichier."); }
+  try { await navigator.share({ files: [new File([contenuSauvegarde()], nomFichier("txt"), { type: "text/plain" })] }); regler1("sauvegarde", aujourdhui()); }
+  catch (e) { if (e.name !== "AbortError") dire("L'envoi n'a pas marché, enregistre plutôt le fichier."); }
 };
 
 /* Un fichier vient de l'extérieur : on ne garde que ce qu'on reconnaît */
@@ -49,12 +72,13 @@ function lireSauvegarde(texte) {
   const tableau = (l) => (Array.isArray(l) ? l : []).filter((x) => x && idOk(x.id));
   return {
     date: Number.isNaN(Date.parse(d.date)) ? null : cleDate(new Date(d.date)),
-    exercices: tableau(d.exercices).map((e) => ({ id: e.id, nom: txt(e.nom) || "Sans nom", mesure: Object.hasOwn(MESURES, e.mesure) ? e.mesure : "charge", principaux: muscles(e.principaux), secondaires: muscles(e.secondaires), masque: !!e.masque, recordManuel: num(e.recordManuel) })).filter((e) => e.principaux.length),
+    exercices: tableau(d.exercices).map((e) => ({ id: e.id, nom: txt(e.nom) || "Sans nom", mesure: Object.hasOwn(MESURES, e.mesure) ? e.mesure : "charge", principaux: muscles(e.principaux), secondaires: muscles(e.secondaires), masque: !!e.masque, recordManuel: num(e.recordManuel), favori: !!e.favori, ...(num(e.pas) && { pas: e.pas }) })).filter((e) => e.principaux.length),
     seances: tableau(d.seances).filter((s) => /^\d{4}-\d\d-\d\d$/.test(s.date) && Array.isArray(s.exos)).map((s) => ({
-      id: s.id, date: s.date, cree: num(s.cree) || 0, nom: txt(s.nom), type: idOk(s.type) ? s.type : null, validee: !!s.validee,
+      id: s.id, date: s.date, cree: num(s.cree) || 0, nom: txt(s.nom), type: idOk(s.type) ? s.type : null, validee: !!s.validee, ...(idOk(s.serie) && { serie: s.serie }), ...(num(s.debut) && { debut: s.debut }), ...(num(s.fin) && { fin: s.fin }),
       exos: s.exos.filter((l) => l && idOk(l.exo)).map((l) => { const r = { k: idOk(l.k) ? l.k : nouvelId(), exo: l.exo, fait: !!l.fait }; for (const c of Object.keys(CHAMPS)) if (num(l[c])) r[c] = l[c]; return r; }),
     })),
     types: tableau(d.types).map((t) => ({ id: t.id, nom: txt(t.nom) || "Sans nom", exos: (Array.isArray(t.exos) ? t.exos : []).filter(idOk) })),
+    boutique: lireBoutique((Array.isArray(d.reglages) ? d.reglages : []).find((r) => r?.id === "boutique")?.valeur),
   };
 }
 async function remplacerTout(n) {
@@ -63,6 +87,7 @@ async function remplacerTout(n) {
     for (const x of D[cle].values()) if (table !== "exercices" || x.garde) ops.push([table, "delete", x.id]);
     for (const x of n[table]) ops.push([table, "put", x]);
   }
+  ops.push(["reglages", "put", { id: "boutique", valeur: n.boutique || lireBoutique() }]);
   await ecrire(ops);
   for (const e of BIBLIOTHEQUE) if (!D.exos.has(e.id)) D.exos.set(e.id, { ...e, fourni: true });
 }
@@ -78,8 +103,17 @@ document.addEventListener("change", async (ev) => {
   ACTIONS.finImport = () => { oui = true; fermerFeuille(); };
   await new Promise((ok) => f.apres.push(ok));
   if (!oui) return;
-  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()] };
+  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], boutique: boutique() };
   await remplacerTout(n);
   dessiner();
   dire("Tes données sont de retour.", () => remplacerTout(avant));
 });
+
+/* Écran allumé pendant une séance, si c'est demandé */
+let veille = null;
+async function veiller() {
+  const s = adresse()[0] === "seance" && seanceCourante(), oui = reglage("ecran", false) && s && s.date === aujourdhui() && !s.validee && document.visibilityState === "visible";
+  if (!oui) { const v = veille; veille = null; return v?.release?.().catch(() => {}); }
+  if (!veille) try { veille = await navigator.wakeLock?.request("screen"); veille?.addEventListener("release", () => { veille = null; }); } catch { veille = null; }
+}
+for (const t of ["hashchange", "visibilitychange"]) (t === "hashchange" ? window : document).addEventListener(t, () => setTimeout(veiller, 0));

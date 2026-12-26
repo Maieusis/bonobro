@@ -1,29 +1,40 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-couleur="foret">
 <head>
 <meta charset="utf-8">
-<title>Carnet d'entraînement</title>
+<title>BonoBro</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFD21F">
+<meta name="theme-color" content="#0c1f1a">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/icone-iphone-180.png">
 <link rel="stylesheet" href="style.css">
+<script>/* Les couleurs choisies, posées avant le premier affichage */ try { document.documentElement.dataset.couleur = localStorage.getItem("couleur") || "foret"; } catch { /* les couleurs de départ */ }</script>
 </head>
 <body>
 <main id="ecran"></main>
+<div id="piste" aria-hidden="true"></div>
 <nav id="onglets" aria-label="Menu"></nav>
 <div id="feuilles"></div>
 <div id="message" role="status" aria-live="polite"></div>
 <script src="js/textes.js"></script>
 <script src="js/bibliotheque.js"></script>
 <script src="js/calculs.js"></script>
+<script src="js/comprendre.js"></script>
+<script src="js/corps.js"></script>
 <script src="js/donnees.js"></script>
-<script src="js/singe.js"></script>
 <script src="js/outils.js"></script>
+<script src="js/dessins.js"></script>
+<script src="js/poses.js"></script>
+<script src="js/film.js"></script>
+<script src="js/vie.js"></script>
+<script src="js/boutique.js"></script>
+<script src="js/intro.js"></script>
+<script src="js/glisser.js"></script>
 <script src="js/seance.js"></script>
 <script src="js/choix.js"></script>
+<script src="js/creer.js"></script>
 <script src="js/accueil.js"></script>
 <script src="js/exercices.js"></script>
 <script src="js/calendrier.js"></script>
