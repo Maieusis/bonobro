@@ -75,20 +75,18 @@ document.addEventListener("visibilitychange", () => {
   else if (parti && Date.now() - parti > 18e4) { aParle = false; setTimeout(saluer, 900); }
 });
 
-/* Le toucher : une banane, puis il s'agace, puis il se redresse et te fixe. Il ne quitte jamais le bandeau. */
+/* Le toucher : il ne bouge pas d'un poil, il te répond, et de plus en plus agacé */
 const vexe = () => Date.now() < vexeJusqua;
 ACTIONS.toucherChimp = () => {
   if (vexe()) return;
-  const t = Date.now();
+  const t = Date.now(), suite = TEXTES.chimpanze.touche;
   touches = [...touches.filter((x) => t - x < 15000), t];
-  const n = touches.length - 2, suite = TEXTES.chimpanze.touche;
-  if (n < 0) return chimp.banane() || lancerBanane();
+  const n = touches.length - 1;
   parler(auHasard(suite[Math.min(n, suite.length - 1)]));
   if (n < suite.length - 1) return;
   touches = [];
   crier("rale", .6);
   vexeJusqua = t + 12000;
-  chimp.fixer();
 };
 
 /* Les bébés gorilles : seulement sur les écrans à onglets, jamais pendant un geste, une saisie ou une séance */
@@ -150,13 +148,12 @@ const SCENES = {
     toile.getAnimations().forEach((x) => x.cancel());
   },
 };
-/* Jamais sur l'accueil, où il y a déjà assez de monde qui bouge */
-const peutJouer = () => !enScene && adresse()[0] !== "accueil" && !calme.matches && !document.hidden && !feuilles.length && document.body.classList.contains("avec-onglets") && reglage("gorilles", true);
-addEventListener("hashchange", () => { $("#piste").hidden = adresse()[0] === "accueil"; });
+const peutJouer = () => !enScene && !calme.matches && !document.hidden && !feuilles.length && document.body.classList.contains("avec-onglets") && reglage("gorilles", true);
 async function jouerScene(nom, ...suite) {
   if (!peutJouer()) return;
   enScene = true;
-  derniereScene = nom || auHasard(["course", "demiTour", "tete"].filter((x) => x !== derniereScene));
+  /* Sur l'accueil ils courent, mais aucune tête ne sort des côtés */
+  derniereScene = nom || auHasard(["course", "demiTour", ...(adresse()[0] === "accueil" ? [] : ["tete"])].filter((x) => x !== derniereScene));
   try { await SCENES[derniereScene]($("#piste").clientWidth, ...suite); }
   finally { $("#piste").innerHTML = ""; enScene = false; }
 }

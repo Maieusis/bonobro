@@ -59,8 +59,9 @@ test("kilos soulevés : seulement ce qui est fait et noté", () => {
   ok.equal(A.kilosDe(s("2026-12-01", [dc(60), dc(70, { fait: false }), l("dips", { series: 3, reps: 10 }), l("squat")])), 2400);
 });
 test("les questions de l'orang-outan tiennent dans sa carte", () => {
-  const { questions, timbrees } = new Function(lis("textes.js") + ";return TEXTES")();
+  const { questions, timbrees, premieres } = new Function(lis("textes.js") + ";return TEXTES")();
   ok.equal(questions.length, 28);
+  for (const p of premieres) ok.ok(questions.some((q) => q[1] === p), p);
   for (const i of [0, 1, 4]) ok.equal(new Set(questions.map((q) => q[i])).size, 28);
   for (const q of [...questions, ...timbrees]) {
     const enonce = q.length === 2 ? q[0] : q[1];

@@ -78,6 +78,8 @@ const sansCoupure = (t) => texteNet(t).replace(/\S+-\S+/g, `<span class="ensembl
 const melanger = (l) => { const r = [...l]; for (let i = r.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [r[i], r[k]] = [r[k], r[i]]; } return r; };
 /* Un nouveau tour : les timbrées sont glissées entre les autres, jamais deux de suite, et pas en premier */
 function tourDeQuestions(derniere) {
+  /* Le tout premier tour commence par les questions les plus fortes, dans l'ordre choisi */
+  if (!derniere) { const fortes = TEXTES.premieres; return [...fortes, ...melanger(TEXTES.questions).map((q) => q[1]).filter((q) => !fortes.includes(q))]; }
   const serieuses = melanger(TEXTES.questions).map((q) => q[1]), places = new Set(melanger(serieuses.keys()).slice(0, TEXTES.timbrees.length)), droles = melanger(TEXTES.timbrees);
   if (serieuses[0] === derniere) serieuses.push(serieuses.shift());
   return serieuses.flatMap((q, i) => places.has(i) ? [q, droles.pop()[0]] : [q]);
@@ -85,11 +87,11 @@ function tourDeQuestions(derniere) {
 let tour = null;
 function questionDuMoment(passer) {
   const j = aujourdhui(), toutes = new Map([...TEXTES.questions.map((q) => [q[1], q]), ...TEXTES.timbrees.map((q) => [q[0], q])]);
-  tour ||= reglage("questions", { jour: j, file: [] });
+  tour ||= reglage("questionsDuJour", { jour: j, file: [] });
   const file = tour.file.filter((q) => toutes.has(q)), avance = file.length && (passer || tour.jour !== j), derniere = file[0];
   if (avance) file.shift();
   if (!file.length) file.push(...tourDeQuestions(derniere));
-  if (avance || tour.jour !== j || file.length !== tour.file.length) { tour = { jour: j, file }; regler1("questions", tour); }
+  if (avance || tour.jour !== j || file.length !== tour.file.length) { tour = { jour: j, file }; regler1("questionsDuJour", tour); }
   return toutes.get(file[0]);
 }
 const enonce = (q) => q.length === 2 ? q[0] : q[1];
@@ -138,20 +140,19 @@ const majSemaine = () => {
   if (corps) { $("#muscles7 .corps-singe").replaceWith(corps); corps.getBoundingClientRect(); chauffer(corps, chaleurJour(jourVu), null, CHAUD); }
 };
 /* L'accueil ne défile jamais : le gorille prend toute la hauteur qui reste, et on resserre le reste s'il devient trop petit */
-function ajuster() {
-  const s = $("#semaine"), page = document.documentElement;
+function ajuster(s = $("#semaine"), depasse = () => document.documentElement.scrollHeight - innerHeight) {
   if (!s) return;
   const max = Math.min(260, (Math.min(innerWidth, 480) - 168) / LARGEUR_CORPS);
   for (const serre of [0, 1, 2]) {
     s.dataset.serre = serre; s.style.setProperty("--gorille", "600px");
-    const h = 600 - (page.scrollHeight - innerHeight);
+    const h = 600 - depasse();
     s.style.setProperty("--gorille", Math.max(70, Math.min(max, h)) + "px");
     if (h >= [150, 104, 0][serre]) return;
   }
 }
 const LARGEUR_CORPS = CORPS.face.ratio + CORPS.dos.ratio;
-addEventListener("resize", ajuster);
-document.fonts?.ready.then(ajuster);
+addEventListener("resize", () => ajuster());
+document.fonts?.ready.then(() => ajuster());
 /* On change de semaine en glissant le doigt sur les jours */
 function changerSemaine(sens) {
   semaineVue = plusJours(semaineVue, 7 * sens);
@@ -193,11 +194,3 @@ function musclesHtml() {
 }
 ACTIONS.muscles7 = () => { periode = "semaine"; regler1("semaineStats", "glissante"); aller("stats"); };
 
-function lancerBanane() {
-  if (calme.matches) return;
-  const a = $("#chimp").getBoundingClientRect(), b = $("#compte").getBoundingClientRect(), v = document.createElement("img");
-  v.src = "images/banane.webp"; v.className = "vol"; v.style.left = a.left + a.width * .62 + "px"; v.style.top = a.top + a.height * .5 + "px";
-  document.body.append(v);
-  const x = b.left - a.left - a.width * .62 + 4, y = b.top - a.top - a.height * .5 + 4;
-  v.animate([{ transform: "none" }, { transform: `translate(${x * .5}px,${y - 44}px) rotate(200deg)`, offset: .5 }, { transform: `translate(${x}px,${y}px) rotate(360deg)` }], { duration: 650, easing: "ease-in-out" }).onfinish = () => { v.remove(); $("#compte")?.animate([{ transform: "none" }, { transform: "scale(1.14)" }, { transform: "none" }], 350); };
-}

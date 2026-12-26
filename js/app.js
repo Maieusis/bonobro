@@ -93,7 +93,7 @@ addEventListener("ecriture-ratee", () => dire("Attention, ça s'est pas enregist
       navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "nouvelle-version") nouvelle = true; });
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState !== "visible") return;
-        if (nouvelle && !feuilles.length && ONGLETS.some((o) => o.id === adresse()[0])) return location.reload();
+        if (nouvelle && !vraies && !feuilles.length && ONGLETS.some((o) => o.id === adresse()[0])) return location.reload();
         rafraichir();
       });
     } catch (e) { console.error(e); }

@@ -53,7 +53,7 @@ ACTIONS.supprimerExo = () => {
 const listeTypes = () => {
   const types = [...D.types.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}">${vignetteHtml(musclesDe(t.exos))}<span><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · ${quandCourt(d.date)}` : ""}</small></span>${icone("suivant")}</button></li>`; }).join("")}</ul>`
-    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Mets ici celles que tu refais souvent, comme « Push » ou « Haut du corps », comme ça t'as plus qu'à les relancer.</p></section>`}
+    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Mets ici celles que tu refais souvent, comme « Push » ou « Haut du corps », comme ça t'as plus qu'à les relancer.</p>${lienExemple("exercices")}</section>`}
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };
 ACTIONS.creerType = async () => {

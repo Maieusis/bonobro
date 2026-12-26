@@ -172,6 +172,8 @@ const TEXTES = {
 
   /* Les questions de l'orang-outan. Vingt-huit auteurs, un par question, et chaque texte a été écrit à partir de sources lues. Seulement les idées des auteurs.
      Le texte doit répondre à SA question dès la première phrase. Dans l'ordre : le thème, la question, deux paragraphes, l'auteur, l'œuvre. */
+  /* Les premières posées, une par jour, dans cet ordre. Les autres viennent ensuite au hasard. */
+  premieres: ["Faut-il avoir peur de la mort ?", "Se brancherait-on à une machine qui rend heureux ?", "La vie est-elle trop courte, ou la gâche-t-on ?", "Resterait-on honnête si l'on était sûr de n'être jamais pris ?", "Accepterait-on de revivre la même vie à l'infini ?", "Prendrait-on un téléporteur qui nous détruit et nous recopie ?", "Choisit-on vraiment ce que l'on fait ?"],
   questions: [
     ["La comparaison", "Pourquoi se compare-t-on toujours aux autres ?",
       "Parce qu'on vit avec eux, répond Rousseau. Il imagine des hommes seuls dans la nature : chacun cherche à rester en vie, sans se demander s'il vaut mieux qu'un autre. Dès qu'ils vivent ensemble, chacun se met à regarder les autres, et à vouloir être regardé.",

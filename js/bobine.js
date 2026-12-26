@@ -93,11 +93,11 @@ class Bobine {
     if (!this.paused) return;
     this.paused = false; this.avant = performance.now();
     this.nourrir();
-    const tour = (this.tour = (this.tour || 0) + 1), avancer = () => { if (tour !== this.tour || this.paused) return; this.avancer(); requestAnimationFrame(avancer); };
+    const tour = (this.tour = (this.tour || 0) + 1), avancer = (quand) => { if (tour !== this.tour || this.paused) return; this.avancer(quand); requestAnimationFrame(avancer); };
     requestAnimationFrame(avancer);
   }
-  avancer() {
-    const a = performance.now(), dt = Math.min(.1, (a - this.avant) / 1000) * this.playbackRate;
+  avancer(a = performance.now()) {
+    const dt = Math.max(0, Math.min(.1, (a - this.avant) / 1000)) * this.playbackRate;
     this.avant = a;
     if (this.file.length) {
       /* Le temps n'avance que si une image l'attend : un téléphone lent ralentit le film, il ne saute pas dedans */

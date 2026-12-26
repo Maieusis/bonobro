@@ -33,6 +33,7 @@ function aller(h, remplacer) {
 }
 function retour() { if (pas > 0) { pas--; history.back(); } else aller("accueil", true); }
 
+const ongletsHtml = (nom) => ONGLETS.map((o, i) => `${i === 2 ? `<button id="creer" data-a="creerIci" aria-label="Créer une séance"><i>${icone("plus")}</i></button>` : ""}<button data-a="onglet" data-v="${o.id}" ${o.id === nom ? 'aria-current="page"' : ""}>${icone(o.icone)}<span>${o.nom}</span></button>`).join("");
 function dessiner() {
   let [nom, id] = adresse();
   if (!ECRANS[nom]) { nom = "accueil"; id = null; }
@@ -44,7 +45,7 @@ function dessiner() {
   const onglet = ONGLETS.some((o) => o.id === nom);
   document.body.classList.toggle("avec-onglets", onglet);
   document.body.classList.toggle("avec-pied", !!$("#ecran .pied"));
-  $("#onglets").innerHTML = onglet ? ONGLETS.map((o, i) => `${i === 2 ? `<button id="creer" data-a="creerIci" aria-label="Créer une séance"><i>${icone("plus")}</i></button>` : ""}<button data-a="onglet" data-v="${o.id}" ${o.id === nom ? 'aria-current="page"' : ""}>${icone(o.icone)}<span>${o.nom}</span></button>`).join("") : "";
+  $("#onglets").innerHTML = onglet ? ongletsHtml(nom) : "";
   if (nom === "accueil") ajuster();
   chimp.installer();
   colorerBarre();
