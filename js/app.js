@@ -7,8 +7,12 @@ const ONGLETS = [
 ];
 let MANIFESTE = { short_name: "BonoBro", name: "BonoBro" };
 
+/* Deux appuis trop rapprochés sur un de ces boutons ne comptent que pour un : sinon la séance serait créée deux fois */
+const UNE_FOIS = new Set(["prendreModele", "refaireAujourdhui", "refaire", "lancerType", "planifierType", "commencer", "valider", "prevoir", "propager", "avancer", "garderType", "majType", "finFete", "finIntro", "supprimerSeance", "supprimerType", "retour", "creerIci", "preparer"]);
+let dernierAppui = ["", 0];
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-a]");
+  if (b && UNE_FOIS.has(b.dataset.a)) { const [a, t] = dernierAppui; if (a === b.dataset.a && performance.now() - t < 600) return; dernierAppui = [b.dataset.a, performance.now()]; }
   // Tout autre geste referme le message : annuler plus tard écraserait ce qui a été fait entre-temps
   if (b?.dataset.a !== "annuler" && (b || e.target.closest("[data-pas], #message"))) taire();
   if (b && ACTIONS[b.dataset.a]) ACTIONS[b.dataset.a](b);
@@ -84,7 +88,14 @@ addEventListener("ecriture-ratee", () => dire("Attention, ça s'est pas enregist
       const r = await navigator.serviceWorker.register("sw.js", { updateViaCache: "none" });
       const rafraichir = () => r.active?.postMessage("rafraichir");
       if (deja) rafraichir();
-      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") rafraichir(); });
+      /* Une nouvelle version est arrivée : elle s'affiche quand il revient dans l'appli, s'il n'était au milieu de rien */
+      let nouvelle = false;
+      navigator.serviceWorker.addEventListener("message", (e) => { if (e.data === "nouvelle-version") nouvelle = true; });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState !== "visible") return;
+        if (nouvelle && !feuilles.length && ONGLETS.some((o) => o.id === adresse()[0])) return location.reload();
+        rafraichir();
+      });
     } catch (e) { console.error(e); }
   }
 })();

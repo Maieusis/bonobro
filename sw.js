@@ -1,7 +1,7 @@
 /* Fait marcher l'appli sans réseau, et la met à jour toute seule.
    L'appli s'ouvre toujours depuis le téléphone, tout de suite. Ensuite, si le réseau est là,
-   tous les fichiers sont comparés à ceux du site, et la nouvelle version sert au lancement suivant.
-   Rien à changer ici quand on modifie un fichier. Si on en ajoute un, l'ajouter à la liste.
+   les fichiers qui ont changé sur le site sont téléchargés, et la nouvelle version sert au lancement suivant.
+   Avant chaque mise en ligne : node outils/versions.cjs. Si on ajoute un fichier, l'ajouter à la liste.
    Les données du téléphone ne passent jamais par ici. */
 const CACHE = "carnet-entrainement-fichiers";
 const FICHIERS = [
@@ -21,19 +21,37 @@ const FICHIERS = [
   "icones/icone-192.png", "icones/icone-512.png", "icones/icone-masque-512.png", "icones/icone-iphone-180.png",
 ].map((f) => /iP(hone|ad|od)/.test(navigator.userAgent) ? f.replace(".webm", ".mp4") : f);
 
-/* Tout ou rien : si un seul fichier manque, on garde la version en place */
-async function rafraichir() {
-  const pleins = await Promise.all(FICHIERS.map(async (f) => {
-    const r = await fetch(f, { cache: "no-cache" });
+/* L'empreinte de chaque fichier est dans versions.json : on ne télécharge que ce qui a changé, et on vérifie ce qu'on reçoit.
+   Tout ou rien : si un seul fichier manque, on garde la version en place. Rend vrai si une nouvelle version remplace une ancienne. */
+const empreinte = async (b) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer()))].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 24);
+async function prendre(f, attendue) {
+  for (const [adresse, cache] of [[f, "no-cache"], [`${f}?v=${attendue}`, "reload"]]) {
+    const r = await fetch(adresse, { cache });
     if (!r.ok) throw new Error(f + " : " + r.status);
-    return [f, new Response(await r.blob(), { headers: r.headers })];
-  }));
-  const c = await caches.open(CACHE);
-  await Promise.all(pleins.map(([f, r]) => c.put(f, r)));
+    const b = await r.blob();
+    if (await empreinte(b) === attendue) return [f, new Response(b, { headers: r.headers })];
+  }
+  throw new Error(f + " : pas encore à jour sur le site");
+}
+let encours = null;
+const rafraichir = () => encours ??= comparer().finally(() => { encours = null; });
+async function comparer() {
+  const r = await fetch("versions.json", { cache: "no-store" });
+  if (!r.ok) throw new Error("versions : " + r.status);
+  const voulu = await r.clone().json(), c = await caches.open(CACHE), ancien = await c.match("versions.json").then((x) => x?.json()).catch(() => null);
+  const la = new Set((await c.keys()).map((q) => q.url)), manque = FICHIERS.filter((f) => ancien?.[f] !== voulu[f] || !la.has(new URL(f, self.registration.scope).href));
+  if (!manque.length) return false;
+  const pleins = await Promise.all(manque.map((f) => prendre(f, voulu[f])));
+  await Promise.all(pleins.map(([f, x]) => c.put(f, x)));
+  await c.put("versions.json", r);
+  return !!ancien;
+}
+async function verifier() {
+  if (await rafraichir().catch(() => false)) for (const page of await self.clients.matchAll({ includeUncontrolled: true })) page.postMessage("nouvelle-version");
 }
 self.addEventListener("install", (e) => { self.skipWaiting(); e.waitUntil(rafraichir()); });
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener("message", (e) => { if (e.data === "rafraichir") e.waitUntil(rafraichir().catch(() => {})); });
+self.addEventListener("message", (e) => { if (e.data === "rafraichir") e.waitUntil(verifier()); });
 self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || !u.href.startsWith(self.registration.scope)) return;

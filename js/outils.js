@@ -70,7 +70,7 @@ function ouvrirFeuille(rendu, { pleine = false, titre = "" } = {}) {
 function fermerFeuille() {
   const f = feuilles.at(-1);
   if (!f) return Promise.resolve();
-  return new Promise((ok) => { f.apres.push(ok); history.back(); });
+  return new Promise((ok) => { f.apres.push(ok); if (f.part) return; f.part = true; history.back(); });
 }
 addEventListener("popstate", (e) => {
   const reste = e.state?.feuille || 0;

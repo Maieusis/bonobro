@@ -62,6 +62,9 @@ ACTIONS.envoyer = async () => {
   catch (e) { if (e.name !== "AbortError") dire("L'envoi a pas marché, enregistre plutôt le fichier."); }
 };
 
+/* Les réglages qu'une sauvegarde remet, si leur valeur est bonne : son poids et son âge, la couleur, et ses choix */
+const vraiFaux = (v) => typeof v === "boolean";
+const REGLAGES_RENDUS = { profil: (v) => !!lireProfil(v), couleur: (v) => typeof v === "string" && Object.hasOwn(AMBIANCES, v), basAccueil: (v) => typeof v === "string" && Object.hasOwn(BAS_ACCUEIL, v), gorilles: vraiFaux, animations: vraiFaux, cris: vraiFaux, ecran: vraiFaux };
 /* Un fichier vient de l'extérieur : on ne garde que ce qu'on reconnaît */
 function lireSauvegarde(texte) {
   const d = JSON.parse(texte);
@@ -79,6 +82,7 @@ function lireSauvegarde(texte) {
     })),
     types: tableau(d.types).map((t) => ({ id: t.id, nom: txt(t.nom) || "Sans nom", exos: (Array.isArray(t.exos) ? t.exos : []).filter(idOk) })),
     boutique: lireBoutique((Array.isArray(d.reglages) ? d.reglages : []).find((r) => r?.id === "boutique")?.valeur),
+    reglages: (Array.isArray(d.reglages) ? d.reglages : []).filter((r) => r && REGLAGES_RENDUS[r.id]?.(r.valeur)).map((r) => ({ id: r.id, valeur: r.valeur })),
   };
 }
 async function remplacerTout(n) {
@@ -88,6 +92,7 @@ async function remplacerTout(n) {
     for (const x of n[table]) ops.push([table, "put", x]);
   }
   ops.push(["reglages", "put", { id: "boutique", valeur: n.boutique || lireBoutique() }]);
+  for (const r of n.reglages || []) ops.push(["reglages", "put", r]);
   await ecrire(ops);
   for (const e of BIBLIOTHEQUE) if (!D.exos.has(e.id)) D.exos.set(e.id, { ...e, fourni: true });
 }
@@ -103,9 +108,9 @@ document.addEventListener("change", async (ev) => {
   ACTIONS.finImport = () => { oui = true; fermerFeuille(); };
   await new Promise((ok) => f.apres.push(ok));
   if (!oui) return;
-  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], boutique: boutique() };
+  const avant = { exercices: [...D.exos.values()].filter((e) => e.garde), seances: toutesSeances(), types: [...D.types.values()], boutique: boutique(), reglages: [...D.reglages.values()].filter((r) => REGLAGES_RENDUS[r.id]) };
   await remplacerTout(n);
-  dessiner();
+  colorer(); dessiner();
   dire("Tes données sont de retour.", () => remplacerTout(avant));
 });
 

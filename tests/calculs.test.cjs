@@ -116,3 +116,7 @@ test("la matrice compare à son poids, à son sexe et à son âge, sans jamais d
   const dix = force([s("2026-12-10", [l("developpe-couche", { charge: 60, series: 3, reps: 10 })])], h).pecs.exos[0]; ok.deepEqual([dix.toi, dix.eux, dix.reps], [60, 74, 10]);
   ok.equal(A.lireProfil({ sexe: "h" }), null); ok.equal(A.lireProfil({ sexe: "h", poids: 5 }), null); ok.equal(A.lireProfil(null), null); ok.equal(A.lireProfil({ sexe: "f", poids: 60 }).age, null);
 });
+
+test("versions.json correspond aux fichiers", () => {
+  ok.deepEqual(JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "../versions.json"), "utf8")), require("../outils/versions.cjs").empreintes());
+});
