@@ -19,7 +19,7 @@ const ETAPES = {
     <figure class="un-an" role="img" aria-label="Exemple : 20 kilos de plus au développé couché en un an"><figcaption><span>Développé couché</span><b>+20 kg en un an</b></figcaption>
       <svg viewBox="0 0 320 112" aria-hidden="true"><path class="sous" d="${UN_AN}V112H12z"/><path class="trait" pathLength="1" d="${UN_AN}"/><circle class="debut" cx="12" cy="94" r="5"/><circle cx="304" cy="22" r="6.5"/><text x="10" y="80">60 kg</text><text class="fin" x="288" y="17">80 kg</text></svg>
       <div><small>Janvier</small><small>Juin</small><small>Décembre</small></div></figure>
-    <p class="but">L'objectif, c'est pas simplement d'organiser tes séances, c'est surtout de voir ton évolution sur la durée.</p><div class="espace"></div><button class="grand" data-a="finIntro">Allez, montre-moi</button>`,
+    <p class="but">L'objectif, c'est pas simplement d'organiser tes séances, c'est surtout de voir ton évolution sur la durée (et gagner des bananes).</p><div class="espace"></div><button class="grand" data-a="finIntro">Allez, montre-moi</button>`,
 };
 function montrerEtape(nom) {
   etape = nom;
