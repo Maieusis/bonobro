@@ -1,16 +1,16 @@
 /* La boutique des singes, derrière le total de bananes. Les bananes gagnées ne baissent jamais, seul le solde baisse. */
 const ARTICLES = [
-  { id: "boucles", nom: "Boucles d'oreilles", prix: 60 },
-  { id: "bonnet", nom: "Bonnet", prix: 90, tete: true },
-  { id: "casquette", nom: "Casquette", prix: 120, tete: true },
-  { id: "tatouage", nom: "Tatouage", prix: 150 },
-  { id: "chapeau", nom: "Chapeau", prix: 200, tete: true },
-  { id: "lunettes", nom: "Lunettes noires", prix: 250 },
-  { id: "chaine", nom: "Chaîne en or", prix: 500 },
-  { id: "orang-bandeau", nom: "Bandeau", prix: 80, tete: true, pour: "orang" },
-  { id: "orang-lunettes", nom: "Lunettes de prof", prix: 130, pour: "orang" },
-  { id: "orang-bob", nom: "Bob", prix: 180, tete: true, pour: "orang" },
-  { id: "orang-couronne", nom: "Couronne", prix: 600, tete: true, pour: "orang" },
+  { id: "boucles", nom: "Boucles d'oreilles", prix: 30 },
+  { id: "bonnet", nom: "Bonnet", prix: 50, tete: true },
+  { id: "casquette", nom: "Casquette", prix: 70, tete: true },
+  { id: "tatouage", nom: "Tatouage", prix: 90 },
+  { id: "chapeau", nom: "Chapeau", prix: 120, tete: true },
+  { id: "lunettes", nom: "Lunettes noires", prix: 150 },
+  { id: "chaine", nom: "Chaîne en or", prix: 300 },
+  { id: "orang-bandeau", nom: "Bandeau", prix: 40, tete: true, pour: "orang" },
+  { id: "orang-lunettes", nom: "Lunettes de prof", prix: 80, pour: "orang" },
+  { id: "orang-bob", nom: "Bob", prix: 120, tete: true, pour: "orang" },
+  { id: "orang-couronne", nom: "Couronne", prix: 200, tete: true, pour: "orang" },
 ];
 const PRIX_COFFRET = 1500;
 
