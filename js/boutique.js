@@ -8,7 +8,7 @@ const ARTICLES = [
   { id: "lunettes", nom: "Lunettes noires", prix: 150 },
   { id: "chaine", nom: "Chaîne en or", prix: 300 },
   { id: "orang-bandeau", nom: "Bandeau", prix: 40, tete: true, pour: "orang" },
-  { id: "orang-lunettes", nom: "Lunettes de prof", prix: 80, pour: "orang" },
+  { id: "orang-lunettes", nom: "Lunettes", prix: 80, pour: "orang" },
   { id: "orang-bob", nom: "Bob", prix: 120, tete: true, pour: "orang" },
   { id: "orang-couronne", nom: "Couronne", prix: 200, tete: true, pour: "orang" },
 ];
