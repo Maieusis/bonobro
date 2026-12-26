@@ -28,7 +28,7 @@ ECRANS.reglages = () => {
     ${installee() || window.APERCU ? "" : `<section class="carte bloc"><h2>Installer l'appli</h2>${invitation ? `<p>Elle aura son icône sur ton téléphone et marchera sans réseau.</p><button class="grand" data-a="installer">Installer sur ce téléphone</button>` : /iP(hone|ad|od)/.test(navigator.userAgent) ? `<p>Ouvre cette page dans Safari, touche le bouton Partager, puis choisis « Sur l'écran d'accueil ».</p><p>Ensuite, ouvre toujours l'appli avec son icône.</p>` : `<p>Dans Chrome, ouvre le menu en haut à droite, puis choisis « Ajouter à l'écran d'accueil ».</p><p>Sur un Xiaomi, si l'icône n'apparaît pas, va dans les paramètres du téléphone, ouvre les autorisations de Chrome et autorise les raccourcis sur l'écran d'accueil.</p>`}</section>`}
     <section class="carte bloc"><h2>Couleurs</h2><div class="ambiances">${Object.entries(AMBIANCES).map(([id, nom]) => `<button data-a="couleur" data-v="${id}" aria-pressed="${document.documentElement.dataset.couleur === id}"><span data-couleur="${id}"><i></i><i></i><i></i></span>${nom}</button>`).join("")}</div></section>
     <section class="carte bloc"><h2>En bas de l'accueil</h2><p>Les questions de l'orang-outan, la courbe de tes exercices, ou rien du tout.</p>${choixBas()}</section>
-    <section class="carte bloc"><h2>Tes données</h2><p>Tes données sont seulement sur ce téléphone. Avant d'en changer, enregistre une sauvegarde et envoie-la-toi par mail, par exemple.</p>
+    <section class="carte bloc"><h2>Tes données</h2><p>Tout est sur ce téléphone et nulle part ailleurs. Si t'en changes, enregistre une sauvegarde avant, et envoie-la-toi par mail.</p>
       ${der ? `<p class="explique">Dernière sauvegarde : ${quandCourt(der)}.</p>` : ""}
       <button class="grand doux" data-a="sauver">Enregistrer une sauvegarde</button>
       ${partageable() ? `<button class="lien" data-a="envoyer">L'envoyer (mail, Drive…)</button>` : ""}
@@ -59,7 +59,7 @@ ACTIONS.sauver = () => {
 };
 ACTIONS.envoyer = async () => {
   try { await navigator.share({ files: [new File([contenuSauvegarde()], nomFichier("txt"), { type: "text/plain" })] }); regler1("sauvegarde", aujourdhui()); }
-  catch (e) { if (e.name !== "AbortError") dire("L'envoi n'a pas marché, enregistre plutôt le fichier."); }
+  catch (e) { if (e.name !== "AbortError") dire("L'envoi a pas marché, enregistre plutôt le fichier."); }
 };
 
 /* Un fichier vient de l'extérieur : on ne garde que ce qu'on reconnaît */

@@ -95,7 +95,7 @@ ACTIONS.prevoir = async () => {
 function laisserBrouillon(s) {
   if (s.origine) { const n = { ...s, date: s.origine }; for (const c of ["brouillon", "origine", "repete"]) delete n[c]; return garder("seances", n); }
   effacer("seances", s.id);
-  dire("Cette séance n'est pas prévue, tu ne l'as pas confirmée.", async () => { await garder("seances", s); aller("seance-" + s.id); });
+  dire("Ta séance est pas prévue, t'avais pas confirmé.", async () => { await garder("seances", s); aller("seance-" + s.id); });
 }
 
 /* Une séance prévue chaque semaine : un changement peut passer aux suivantes */
@@ -108,7 +108,7 @@ ACTIONS.propager = async () => {
   const s = seanceCourante(), avant = copie(suivantes(s));
   await ecrire(avant.map((x) => ["seances", "put", { ...x, exos: s.exos.map((y) => ({ ...y, k: nouvelId() })) }]));
   dessiner();
-  dire("Les suivantes ont les mêmes exercices.", () => ecrire(avant.map((x) => ["seances", "put", x])));
+  dire("J'ai mis les mêmes exercices sur les suivantes.", () => ecrire(avant.map((x) => ["seances", "put", x])));
 };
 ACTIONS.avancer = async (b) => {
   const s = D.seances.get(b.dataset.v) || seanceCourante(), avant = s.date;

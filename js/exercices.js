@@ -7,7 +7,7 @@ ECRANS.exercices = () => `<div class="bascule" role="group" aria-label="Affichag
   <div id="liste-ecran">${listeEcran()}</div>`);
 
 const listeEcran = () => (sectionsExos(filtreEcran.q, filtreEcran.groupe, (e) => `<li class="rang-exo"><button class="choix" data-a="aller" data-v="exo-${net(e.id)}">${vignetteHtml(musclesDe([e.id]), true)}<span><b>${net(e.nom)}</b><small>${net(derniereFois(e))}</small></span></button>${etoile(e)}</li>`)
-    || `<p class="vide-texte">${filtreEcran.groupe === "favoris" ? "Touche l'étoile d'un exercice pour le retrouver ici." : "Aucun exercice ne porte ce nom."}</p>`)
+    || `<p class="vide-texte">${filtreEcran.groupe === "favoris" ? "Touche l'étoile d'un exercice pour le retrouver ici." : "J'ai rien trouvé avec ce nom."}</p>`)
   + `<button class="ajouter" data-a="creerExoEcran">${icone("plus")} ${filtreEcran.q ? `Créer « ${net(filtreEcran.q)} »` : "Créer un exercice"}</button>`;
 const majListeEcran = () => { $("#liste-ecran").innerHTML = listeEcran(); };
 ACTIONS.vueExos = (b) => { vueExos = b.dataset.v; dessiner(); };
@@ -46,14 +46,14 @@ ACTIONS.supprimerExo = () => {
   const e = D.exos.get(adresse()[1]);
   garder("exercices", { ...e, masque: true });
   retour();
-  dire("L'exercice est retiré de la liste, mais il reste dans tes anciennes séances.", () => garder("exercices", { ...e, masque: false }));
+  dire("C'est enlevé de la liste, mais tu le retrouveras dans tes anciennes séances.", () => garder("exercices", { ...e, masque: false }));
 };
 
 /* Ses séances enregistrées : « Push », « Haut du corps »... */
 const listeTypes = () => {
   const types = [...D.types.values()].sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
   return `${types.length ? `<ul class="departs">${types.map((t) => { const d = toutesSeances().filter((s) => s.type === t.id && estFaite(s)).sort(parOrdre).at(-1); return `<li><button data-a="aller" data-v="type-${t.id}">${vignetteHtml(musclesDe(t.exos))}<span><b>${net(t.nom)}</b><small>${pluriel(t.exos.length, "exercice")}${d ? ` · ${quandCourt(d.date)}` : ""}</small></span>${icone("suivant")}</button></li>`; }).join("")}</ul>`
-    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Garde ici celles que tu refais souvent, comme « Push » ou « Haut du corps », pour les relancer en un geste.</p></section>`}
+    : `<section class="vide-page">${vivant("chimp")}<h2>Tes séances à toi</h2><p>Mets ici celles que tu refais souvent, comme « Push » ou « Haut du corps », comme ça t'as plus qu'à les relancer.</p></section>`}
     <button class="ajouter" data-a="creerType">${icone("plus")} Enregistrer une séance</button>`;
 };
 ACTIONS.creerType = async () => {
@@ -85,7 +85,7 @@ ACTIONS.menuType = () => menu(typeCourant().nom, `<button data-a="renommerType">
 ACTIONS.retirerType = (b) => changerType({ exos: typeCourant().exos.filter((x) => x !== b.dataset.v) }, "Exercice retiré.");
 ACTIONS.ajouterType = async () => { const t = typeCourant(), r = await choisirExos({ deja: t.exos, avecChiffres: false }); if (r) changerType({ exos: [...new Set([...t.exos, ...r.ids])] }); };
 ACTIONS.renommerType = async () => { await fermerFeuille(); const nom = await demanderNom("Nom de cette séance", typeCourant().nom); if (nom) changerType({ nom }); };
-ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuille(); effacer("types", t.id); retour(); dire("La séance est supprimée, mais ton historique ne change pas.", () => garder("types", t)); };
+ACTIONS.supprimerType = async () => { const t = typeCourant(); await fermerFeuille(); effacer("types", t.id); retour(); dire("C'est supprimé, mais tes séances déjà faites bougent pas.", () => garder("types", t)); };
 ACTIONS.lancerType = async () => {
   const t = typeCourant(), s = nouvelleSeance(aujourdhui(), t.exos.map((x) => nouvelleLigne(x)), { nom: t.nom, type: t.id });
   await garder("seances", s);

@@ -62,7 +62,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && jourAffiche !== aujourdhui() && !feuilles.length) { jourAffiche = aujourdhui(); semaineVue = jourVu = jourChoisi = moisVu = lundiVu = null; dessiner(); }
 });
 if (canal) canal.onmessage = async () => { await charger(); colorer(); if (!feuilles.length && document.activeElement?.tagName !== "INPUT") dessiner(); };
-addEventListener("ecriture-ratee", () => dire("Attention, le téléphone n'a pas pu enregistrer, vérifie qu'il reste de la place."));
+addEventListener("ecriture-ratee", () => dire("Attention, ça s'est pas enregistré. Regarde s'il te reste de la place sur ton téléphone."));
 
 (async () => {
   history.replaceState({}, "");

@@ -170,7 +170,7 @@ const TEXTES = {
   /* Quand il a débloqué le coffret de bananes. L'appli n'envoie rien, c'est à lui d'écrire. */
   coffret: "La livraison est pas automatique, faut pas abuser non plus. Envoie juste un message à Julien.",
 
-  /* Les questions de l'orang-outan. Quarante auteurs, un par question, et chaque texte a été écrit à partir de sources lues. Seulement les idées des auteurs.
+  /* Les questions de l'orang-outan. Vingt-huit auteurs, un par question, et chaque texte a été écrit à partir de sources lues. Seulement les idées des auteurs.
      Le texte doit répondre à SA question dès la première phrase. Dans l'ordre : le thème, la question, deux paragraphes, l'auteur, l'œuvre. */
   questions: [
     ["La comparaison", "Pourquoi se compare-t-on toujours aux autres ?",
