@@ -96,7 +96,7 @@ const enonce = (q) => q.length === 2 ? q[0] : q[1];
 const questionHtml = () => `<div class="carte loge" id="sage">${vivant("orang")}<button class="sa-question" data-a="reflechir"><b>${sansCoupure(enonce(questionDuMoment()))}</b></button><button class="autre-question" data-a="passerQuestion" aria-label="Une autre question">${icone("hasard")}</button></div>`;
 ACTIONS.passerQuestion = (b) => {
   const t = $("#sage b"); t.innerHTML = sansCoupure(enonce(questionDuMoment(true)));
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) t.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
+  if (!calme.matches) t.animate([{ opacity: 0, transform: "translateX(14px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "ease-out" });
   b.blur();
 };
 ACTIONS.reflechir = () => {
