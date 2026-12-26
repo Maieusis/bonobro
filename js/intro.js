@@ -38,7 +38,7 @@ const GUIDE = [
   { cible: "#creer i", rond: true, titre: "Ajoute ta séance ici", texte: "Touche les exercices que tu fais, ou écris-les tous d'un coup. Les poids c'est seulement si t'as envie." },
   { cible: "#semaine .sept", titre: "Là c'est ta semaine", texte: "Touche un jour pour revoir ta séance, ou pour en ajouter une si t'as oublié de la noter." },
   { cible: "#compte", rond: true, titre: "Tes bananes", texte: () => `T'en gagnes ${BANANES_EXO} par exercice quand tu valides ta séance, et ${BANANES_RECORD} de plus si tu bats un record. Touche ici pour nous habiller, moi et l'autre.` },
-  { cible: "#onglets [data-v=stats]", titre: "Tes muscles", texte: "Le gorille se colore selon ce que tu travailles le plus. Moi je reste sur l'accueil, avec des questions qui font réfléchir. Enfin, presque toutes." },
+  { cible: "#onglets [data-v=stats]", titre: "Tes muscles", texte: "Le gorille se colore selon ce que tu travailles le plus. Moi je reste sur l'accueil, avec des questions qui font réfléchir." },
 ];
 let pasGuide = 0;
 function guider() {

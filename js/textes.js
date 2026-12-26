@@ -335,7 +335,7 @@ const TEXTES = {
       "Il ne trouve pas pour autant que manger un homme soit bien. Il compare. En France, au même moment, on torture et on brûle des gens vivants au nom de la religion, et cela lui paraît pire. On peut donc juger ces peuples, dit-il, mais pas en se croyant meilleurs, puisque nous « les surpassons en toute sorte de barbarie ».",
       "Michel de Montaigne", "Essais, livre I, « Des cannibales », 1580"],
   ],
-  /* Les questions timbrées, mélangées aux autres : la question, puis ce qu'il en pense. */
+  /* Vide pour l'instant. Pour ajouter des questions débiles, mélangées aux autres : ["La question ?", "Ce qu'en pense l'orang-outan."], */
   timbrees: [],
 
   /* Des anecdotes sur les singes, que le chimpanzé glisse de temps en temps. Toutes vérifiées, merci de ne pas en inventer. */
