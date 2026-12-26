@@ -167,11 +167,13 @@ function chaleurJour(d) {
   for (const s of comptees(d)) { const n = joursEntre(s.date, d); if (n < REFROIDIT.length) for (const [m, v] of Object.entries(repartition([commeFaite(s)], D.exos).muscles)) r[m] = (r[m] || 0) + v * REFROIDIT[n]; }
   return r;
 }
+/* « 15 au 21 déc. », ou « 28 déc. au 3 janv. » à cheval sur deux mois */
+const deuxDates = (a, b) => `${a.slice(0, 7) === b.slice(0, 7) ? premier(String(lireDate(a).getDate())) : dateCourte(a)} au ${dateCourte(b)}`;
 /* Le gorille au jour choisi. À côté, la dernière fois de chaque partie du corps, comptée depuis ce jour-là. On en touche une, et le conseil en parle. */
 function musclesHtml() {
   const j = aujourdhui(), ici = jourVu === j, c = ici ? conseil() : resumeJour(jourVu), travail = dernierTravail(comptees(jourVu).filter((s) => !ici || estFaite(s)).map(commeFaite), D.exos);
   const depuis = (g) => { const n = travail[g] ? joursEntre(travail[g].date, jourVu) : null; return n == null ? "jamais" : n === 0 ? ici ? "auj." : "ce jour" : n === 1 ? ici ? "hier" : "la veille" : n < 60 ? `${n} jours` : `${Math.round(n / 30)} mois`; };
-  return `<div class="carte" id="muscles7"><div class="corps-et-parties"><button class="vers-stats" data-a="muscles7" aria-label="Voir tes muscles dans les stats">${corpsHtml(chaleurJour(jourVu), { complet: true, max: CHAUD })}</button><div class="parties" role="group" aria-label="Dernière fois"><p>Dernière fois</p>${Object.keys(PARTIES).map((g) => `<button data-a="partie" data-v="${g}" aria-pressed="${g === c.partie}">${GROUPES.find((x) => x.id === g).court}<small>${depuis(g)}</small></button>`).join("")}</div></div>${conseilHtml(c)}</div>`;
+  return `<div class="carte" id="muscles7"><p class="periode-corps"><span>${ici ? "Muscles des 7 derniers jours" : `Muscles du ${deuxDates(plusJours(jourVu, -6), jourVu)}`}</span><span>Dernière fois</span></p><div class="corps-et-parties"><button class="vers-stats" data-a="muscles7" aria-label="Voir tes muscles dans les stats">${corpsHtml(chaleurJour(jourVu), { complet: true, max: CHAUD })}</button><div class="parties" role="group" aria-label="Dernière fois">${Object.keys(PARTIES).map((g) => `<button data-a="partie" data-v="${g}" aria-pressed="${g === c.partie}">${GROUPES.find((x) => x.id === g).court}<small>${depuis(g)}</small></button>`).join("")}</div></div>${conseilHtml(c)}</div>`;
 }
 ACTIONS.muscles7 = () => { periode = "semaine"; regler1("semaineStats", "glissante"); aller("stats"); };
 
